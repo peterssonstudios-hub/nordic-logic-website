@@ -9,41 +9,40 @@ type Fields = { name: string; company: string; email: string };
 type Errors = Partial<Record<keyof Fields, string>>;
 
 /* ────────────────────────────────────────────────────────────────
-   THE REAL UPLOAD, 2026-10-01 — it was a stub that sent nothing.
-   Three requests: /api/audit/start hands back a one-time S3 form, the CSV
-   goes from the browser straight to EU storage (too big to pass through a
-   Vercel function), and /api/audit/complete checks it and sends the emails.
-   The why of each step is in lib/auditUpload.ts.
+   THE REAL UPLOAD. 2026-12-15: one request to /api/audit/upload, which
+   passes the file to Emil's app on Render and sends the two emails through
+   his Gmail. The CSV is gzipped here first: Vercel takes 4.5 MB per request,
+   and invoice exports shrink about tenfold. The why is in lib/auditUpload.ts.
    ──────────────────────────────────────────────────────────────── */
-type Outcome = "ok" | "not-csv" | "failed";
+type Outcome = "ok" | "not-csv" | "too-big" | "failed";
+
+/** Must match MAX_SEND_BYTES in lib/auditUpload.ts. */
+const MAX_SEND_BYTES = 4_300_000;
+
+async function gzip(file: File): Promise<Blob | null> {
+  if (typeof CompressionStream === "undefined") return null;
+  return new Response(file.stream().pipeThrough(new CompressionStream("gzip"))).blob();
+}
 
 async function submitAudit(fields: Fields, file: File, website: string): Promise<Outcome> {
-  const post = (url: string, body: unknown) =>
-    fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
   try {
-    const start = await post("/api/audit/start", {
-      ...fields,
-      fileName: file.name,
-      size: file.size,
-      website,
-    });
-    if (!start.ok) return "failed";
-    const s = await start.json();
-    if (s.skip) return "ok";
+    const zipped = await gzip(file).catch(() => null);
+    const body = zipped ?? file;
+    if (body.size > MAX_SEND_BYTES) return "too-big";
 
     const form = new FormData();
-    for (const [k, v] of Object.entries(s.fields as Record<string, string>)) form.append(k, v);
-    form.append("file", file); // S3 ignores every field after the file, so it goes last
-    const put = await fetch(s.url, { method: "POST", body: form });
-    if (!put.ok) return "failed";
+    form.append("name", fields.name);
+    form.append("company", fields.company);
+    form.append("email", fields.email);
+    form.append("website", website);
+    form.append("fileName", file.name);
+    if (zipped) form.append("encoding", "gzip");
+    form.append("file", body, file.name);
 
-    const done = await post("/api/audit/complete", { token: s.token });
-    if (done.status === 422) return "not-csv";
-    return done.ok ? "ok" : "failed";
+    const res = await fetch("/api/audit/upload", { method: "POST", body: form });
+    if (res.status === 422) return "not-csv";
+    if (res.status === 413) return "too-big";
+    return res.ok ? "ok" : "failed";
   } catch {
     return "failed";
   }
@@ -51,6 +50,7 @@ async function submitAudit(fields: Fields, file: File, website: string): Promise
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const NOT_CSV = "That is not a CSV. Export your invoices as CSV and try again.";
+const TOO_BIG = "That file is too big to send here. Split it and send the parts separately.";
 
 export default function FinalCta() {
   const [fields, setFields] = useState<Fields>({
@@ -106,6 +106,12 @@ export default function FinalCta() {
       requestAnimationFrame(() => document.getElementById("csv")?.focus());
       return;
     }
+    if (outcome === "too-big") {
+      setFile(null);
+      setFileError(TOO_BIG);
+      requestAnimationFrame(() => document.getElementById("csv")?.focus());
+      return;
+    }
     if (outcome === "failed") {
       setSendError(true);
       return;
@@ -121,9 +127,7 @@ export default function FinalCta() {
       return;
     }
     if (f.size > MAX_BYTES) {
-      setFileError(
-        "That file is over 20 MB. Split it and send the parts separately.",
-      );
+      setFileError(TOO_BIG);
       return;
     }
     setFile(f);
@@ -353,7 +357,7 @@ export default function FinalCta() {
                   </div>
                   {/* The honeypot. Off-screen and out of the tab order, so a
                     person never fills it; a bot filling every field does,
-                    and /api/audit/start quietly does nothing with it. */}
+                    and /api/audit/upload quietly does nothing with it. */}
                   <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
                     <label htmlFor="website">Website</label>
                     <input

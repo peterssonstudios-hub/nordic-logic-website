@@ -1,38 +1,30 @@
-import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { S3Client } from "@aws-sdk/client-s3";
+/* ═══════════ The audit upload — server pieces ═══════════
 
-/* ═══════════ The audit upload — shared server pieces ═══════════
+   2026-12-15 (Liam, with Emil): the file goes to Emil's own app on Render,
+   and the two emails go out through his Gmail. History: S3 + SendGrid
+   (2026-10-01, never had keys), then Drive + Gmail (2026-10-12, never merged).
 
-   2026-10-01, Emil's answers: files go to EU storage that deletes them by
-   itself, Emil gets an email when one arrives, the sender gets a confirmation
-   from emil@nordiclogic.io. Never email attachments — a mailbox does not
-   delete anything on its own.
+   THE FLOW — one request, /api/audit/upload:
+     1. The browser gzips the CSV (CompressionStream) and posts it with the
+        sender's details. Gzip is what lets a 20 MB export fit under Vercel's
+        4.5 MB request cap: invoice CSVs are repetitive text and shrink about
+        tenfold. No chunking, so Emil's inbox stays one plain upload route.
+     2. This server unzips it, checks it is a CSV, and passes it on to the
+        Render inbox (RENDER_UPLOAD_URL) with the shared secret. The secret
+        never reaches the browser.
+     3. Two emails through Emil's Gmail: "new upload" to him, "your invoices
+        arrived" to the sender.
 
-   THE FLOW, and why it is three requests and not one:
-     1. /api/audit/start    — checks the details, returns a one-time S3 upload
-                              form scoped to one key, ≤ 20 MB, and a signed token.
-     2. browser → S3        — the CSV goes straight to Stockholm. Vercel caps a
-                              function's request body at 4.5 MB; the form allows
-                              20, so the file cannot pass through our server.
-     3. /api/audit/complete — checks the object really is a CSV, saves the
-                              details beside it, emails Emil a 7-day link and
-                              the sender a confirmation.
+   Deletion is on Render: the inbox removes anything older than 100 days on
+   every upload. Nothing is stored here. */
 
-   The token carries the details from 1 to 3, signed, so step 3 cannot be
-   pointed at a key or an address step 1 did not issue.
-
-   Every account here is Emil's (Liam, 2026-10-01). Setup: UPLOAD-SETUP.md. */
-
-/** S3's lifecycle rule deletes everything under uploads/ this many days after
- *  upload. Emil: prospects' files go 90 days after the breakdown, which is sent
- *  within a week, so 100 from upload covers it. The rule itself lives on the
- *  bucket (UPLOAD-SETUP.md); this figure is only what the emails state. */
 export const RETENTION_DAYS = 100;
+/** The CSV itself, after unzipping. */
 export const MAX_BYTES = 20 * 1024 * 1024;
-/** SigV4's ceiling for a presigned URL. */
-export const LINK_SECONDS = 7 * 24 * 60 * 60;
+/** What one request may carry: under Vercel's 4.5 MB body cap, with room for
+ *  the multipart framing. Must match MAX_SEND_BYTES in FinalCta.tsx. */
+export const MAX_SEND_BYTES = 4_300_000;
 
-/* Vercel reserves the AWS_* names for its own use, hence the AUDIT_ prefix. */
 function env(name: string, fallback?: string) {
   const v = process.env[name] ?? fallback;
   if (!v) throw new Error(`Missing env var ${name}`);
@@ -41,86 +33,56 @@ function env(name: string, fallback?: string) {
 
 export function config() {
   return {
-    bucket: env("AUDIT_S3_BUCKET"),
-    region: env("AUDIT_S3_REGION", "eu-north-1"),
-    accessKeyId: env("AUDIT_S3_ACCESS_KEY_ID"),
-    secretAccessKey: env("AUDIT_S3_SECRET_ACCESS_KEY"),
-    /** only for testing against a local S3 stand-in */
-    endpoint: process.env.AUDIT_S3_ENDPOINT,
-    sendgridKey: env("SENDGRID_API_KEY"),
-    /** https://api.eu.sendgrid.com for an EU-pinned SendGrid subuser */
-    sendgridBase: env("SENDGRID_API_BASE", "https://api.sendgrid.com"),
+    renderUrl: env("RENDER_UPLOAD_URL"),
+    renderSecret: env("RENDER_UPLOAD_SECRET"),
+    /* Emil's Google Workspace, through an Internal OAuth client allowed
+       gmail.send and nothing else. Setup: UPLOAD-SETUP.md. */
+    googleClientId: env("AUDIT_GOOGLE_CLIENT_ID"),
+    googleClientSecret: env("AUDIT_GOOGLE_CLIENT_SECRET"),
+    googleRefreshToken: env("AUDIT_GOOGLE_REFRESH_TOKEN"),
     notifyTo: env("AUDIT_NOTIFY_TO", "emil@nordiclogic.io"),
     from: env("AUDIT_FROM", "emil@nordiclogic.io"),
+    /* Local testing only: point Google at a fake. Unset in Vercel. */
+    googleTokenUrl: process.env.AUDIT_GOOGLE_TOKEN_URL,
+    gmailUrl: process.env.AUDIT_GMAIL_URL,
   };
 }
 
-export function s3(c = config()) {
-  return new S3Client({
-    region: c.region,
-    endpoint: c.endpoint,
-    forcePathStyle: Boolean(c.endpoint),
-    credentials: { accessKeyId: c.accessKeyId, secretAccessKey: c.secretAccessKey },
-  });
-}
-
-/* ── Validation, shared by both routes ── */
+/* ── Validation ── */
 
 export type Details = { name: string; company: string; email: string };
 
-export function cleanDetails(body: unknown): Details | null {
-  const b = (body ?? {}) as Record<string, unknown>;
-  const pick = (k: string) => (typeof b[k] === "string" ? (b[k] as string).trim().slice(0, 200) : "");
-  const d = { name: pick("name"), company: pick("company"), email: pick("email") };
-  if (!d.name || !d.company) return null;
+/* The name and the file name are the only words a visitor types that reach
+   SOMEONE ELSE's inbox (the confirmation goes to whatever address was entered,
+   from Emil's domain). A person's name never holds a link, nor does a
+   carrier's export file name, so either one carrying a link is spam. */
+export const looksLikeLink = (s: string) => /:\/\/|www\./i.test(s);
+
+export function cleanDetails(get: (k: string) => unknown): Details | null {
+  /* Line breaks and other control characters out: company is an email subject. */
+  const pick = (k: string, max: number) => {
+    const v = get(k);
+    return typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max) : "";
+  };
+  const d = { name: pick("name", 80), company: pick("company", 80), email: pick("email", 200) };
+  if (!d.name || !d.company || looksLikeLink(d.name)) return null;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) return null;
   return d;
 }
 
-/** Keeps the original name recognisable in the bucket without letting it
- *  carry a path or anything S3 or a mail client would trip over. */
+/** Keeps the original name recognisable without letting it carry a path or
+ *  anything a mail client would trip over. */
 export function safeFileName(name: string) {
-  const base = name.replace(/\.csv$/i, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "");
+  const base = name
+    .replace(/\.csv(\.gz)?$/i, "")
+    .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/^[-.]+|[-.]+$/g, "");
   return `${base.slice(0, 80) || "invoices"}.csv`;
 }
 
-export function newUploadPrefix() {
-  return `uploads/${new Date().toISOString().slice(0, 10)}/${randomUUID()}`;
-}
-
-/* ── The token: details + key, signed, short-lived ── */
-
-type Claims = Details & { key: string; fileName: string; exp: number };
-
-/* Derived from the S3 secret rather than a separate env var — one secret less
-   for Emil to create, and it rotates with the key it protects. */
-function signingKey() {
-  return createHash("sha256").update(`audit-token:${config().secretAccessKey}`).digest();
-}
-
-export function signToken(claims: Omit<Claims, "exp">, ttlSeconds = 60 * 60) {
-  const body = Buffer.from(JSON.stringify({ ...claims, exp: Date.now() + ttlSeconds * 1000 })).toString("base64url");
-  const sig = createHmac("sha256", signingKey()).update(body).digest("base64url");
-  return `${body}.${sig}`;
-}
-
-export function verifyToken(token: unknown): Claims | null {
-  if (typeof token !== "string") return null;
-  const [body, sig] = token.split(".");
-  if (!body || !sig) return null;
-  const want = createHmac("sha256", signingKey()).update(body).digest();
-  const got = Buffer.from(sig, "base64url");
-  if (got.length !== want.length || !timingSafeEqual(got, want)) return null;
-  const claims = JSON.parse(Buffer.from(body, "base64url").toString()) as Claims;
-  return claims.exp > Date.now() ? claims : null;
-}
-
 /* ── Is it a CSV? Server-side, on the bytes, not the file name ──
-   No NUL bytes (rules out every binary format — executables, archives,
-   spreadsheets saved as .xlsx and renamed), and a delimiter on the first
-   line. Full antivirus scanning would add a processor to the privacy policy;
-   a file that passes this is plain text, and Emil opens it in his own audit
-   tool, not a spreadsheet macro host. */
+   No NUL bytes (rules out every binary format — spreadsheets saved as .xlsx
+   and renamed included), and a delimiter on the first line. */
 export function looksLikeCsv(head: Uint8Array) {
   if (head.length === 0 || head.includes(0)) return false;
   const text = new TextDecoder("utf-8", { fatal: false }).decode(head);
@@ -129,9 +91,8 @@ export function looksLikeCsv(head: Uint8Array) {
 }
 
 /* ── Rate limit: best effort ──
-   Per server instance, in memory. Serverless instances come and go, so this
-   stops a burst from one address, not a determined attacker — the presigned
-   form's 20 MB cap and the bucket's lifecycle rule bound the damage either way. */
+   Per server instance, in memory. It stops a burst from one address, not a
+   determined attacker; every upload still costs them a real CSV. */
 const hits = new Map<string, number[]>();
 export function rateLimited(ip: string, max = 5, windowMs = 10 * 60 * 1000) {
   const now = Date.now();
@@ -141,30 +102,78 @@ export function rateLimited(ip: string, max = 5, windowMs = 10 * 60 * 1000) {
   return recent.length > max;
 }
 
-/* ── Email through SendGrid's v3 API, plain fetch — no SDK needed for one call ──
-   Click and open tracking OFF: click tracking would rewrite the presigned
-   download link through SendGrid's servers, and neither belongs on a
-   confirmation email under a privacy policy that does not mention them. */
-export async function sendMail(m: { to: string; replyTo?: string; subject: string; text: string; fromName: string }) {
-  const c = config();
-  const res = await fetch(`${c.sendgridBase}/v3/mail/send`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${c.sendgridKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      personalizations: [{ to: [{ email: m.to }] }],
-      from: { email: c.from, name: m.fromName },
-      ...(m.replyTo ? { reply_to: { email: m.replyTo } } : {}),
-      subject: m.subject,
-      content: [{ type: "text/plain", value: m.text }],
-      tracking_settings: {
-        click_tracking: { enable: false, enable_text: false },
-        open_tracking: { enable: false },
-      },
-    }),
-  });
-  if (!res.ok) throw new Error(`SendGrid ${res.status}: ${await res.text()}`);
-}
-
 export function clientIp(req: Request) {
   return req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+}
+
+/* ── Render: hand the file to Emil's inbox ── */
+
+export async function sendToRender(c: ReturnType<typeof config>, d: Details, fileName: string, csv: Uint8Array<ArrayBuffer>) {
+  const form = new FormData();
+  form.append("name", d.name);
+  form.append("company", d.company);
+  form.append("email", d.email);
+  form.append("file", new Blob([csv], { type: "text/csv" }), fileName);
+  const res = await fetch(c.renderUrl, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${c.renderSecret}` },
+    body: form,
+    /* Render's free and starter instances can take a while to wake. */
+    signal: AbortSignal.timeout(50_000),
+  });
+  if (!res.ok) throw new Error(`Render ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  return (await res.json()) as { ok: boolean; deleted_after?: string };
+}
+
+/* ── Email through Emil's own Gmail, plain fetch — no SDK needed ──
+   Gmail already passes SPF, DKIM and DMARC for nordiclogic.io, he already
+   pays for it, and both emails end up in his Sent folder. No tracking. */
+let access: { token: string; until: number } | null = null;
+
+async function googleToken(c: ReturnType<typeof config>) {
+  if (access && access.until > Date.now() + 60_000) return access.token;
+  const res = await fetch(c.googleTokenUrl ?? "https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: c.googleClientId,
+      client_secret: c.googleClientSecret,
+      refresh_token: c.googleRefreshToken,
+      grant_type: "refresh_token",
+    }),
+  });
+  if (!res.ok) throw new Error(`Google token ${res.status}: ${await res.text()}`);
+  const j = (await res.json()) as { access_token: string; expires_in: number };
+  access = { token: j.access_token, until: Date.now() + j.expires_in * 1000 };
+  return access.token;
+}
+
+/* Names and subjects carry company names, so anything outside ASCII goes out
+   as an RFC 2047 encoded word; addresses never need it. */
+const header = (v: string) =>
+  /^[\x20-\x7e]*$/.test(v) ? v : `=?UTF-8?B?${Buffer.from(v).toString("base64")}?=`;
+const oneLine = (v: string) => v.replace(/[\r\n]+/g, " ");
+
+export async function sendMail(
+  c: ReturnType<typeof config>,
+  m: { to: string; replyTo?: string; subject: string; text: string; fromName: string },
+) {
+  const raw = [
+    `From: ${header(oneLine(m.fromName))} <${c.from}>`,
+    `To: ${oneLine(m.to)}`,
+    ...(m.replyTo ? [`Reply-To: ${oneLine(m.replyTo)}`] : []),
+    `Subject: ${header(oneLine(m.subject))}`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    Buffer.from(m.text).toString("base64").replace(/.{76}/g, "$&\r\n"),
+  ].join("\r\n");
+
+  const res = await fetch(c.gmailUrl ?? "https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await googleToken(c)}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ raw: Buffer.from(raw).toString("base64url") }),
+  });
+  if (!res.ok) throw new Error(`Gmail ${res.status}: ${await res.text()}`);
 }
