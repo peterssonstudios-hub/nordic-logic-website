@@ -631,10 +631,6 @@ export const FAQS: [string, string][] = [
     "You pay nothing. There is no setup fee and no minimum. The audit is free, and we only take a share of money we actually recover.",
   ],
   [
-    "What is a power of attorney, and what am I agreeing to?",
-    "It is a short document that lets us file disputes with the carrier in your name. It does not give us access to your bank, your contracts, or your shipping account beyond the disputes themselves. You can withdraw it at any time.",
-  ],
-  [
     "Do I need to change how I ship, or what I use?",
     "No. Nothing about your shipping changes \u2014 you keep your carriers, your rates and your tools, and we only ever look at invoices after the fact. The free audit needs no access to anything: you export a CSV yourself and send it. If you continue past the first month, you create a limited account on your own carrier portal so the invoices no longer have to be exported by hand.",
   ],
@@ -686,7 +682,7 @@ export const FAQS: [string, string][] = [
   ],
   [
     "What happens if a carrier denies a claim?",
-    "A denial rejects one argument, not the money. We check the reason against the carrier's own data, and where the shipment carries a second, separate error we re-file on that basis instead. Some denials are correct, and we will tell you which — see “When a carrier says no” on the How it works page.",
+    "A denial rejects one argument, not the money. We check the reason against the carrier's own data, and where the shipment carries a second, separate error we prepare a new claim on that basis for you to send. Some denials are correct, and we will tell you which — see “When a carrier says no” on the How it works page.",
   ],
   [
     "What if I already use another auditor?",
@@ -768,7 +764,7 @@ export function Footer() {
       title: "Legal",
       href: "",
       links: [
-        ["/privacy", "Privacy policy"],
+        ["/privacy", "Privacy notice"],
         ["/impressum", "Legal notice"],
       ],
     },

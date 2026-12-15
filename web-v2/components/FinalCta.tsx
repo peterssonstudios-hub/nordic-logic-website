@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import posthog from "posthog-js";
 import { Button, Container, Heading } from "./ui";
 import { Reveal } from "./Reveal";
 import { LogoMark } from "./Logo";
@@ -87,7 +86,6 @@ export default function FinalCta() {
     const missingFile = !file;
     if (missingFile) setFileError("Choose a CSV to upload.");
     if (Object.keys(e).length || missingFile) {
-      posthog.capture("audit_request_validation_failed");
       /* After the re-render, not now: aria-invalid is written by the render
          the setState calls above schedule, so querying immediately found
          nothing and focus never moved — true of the two-step form too. */
@@ -105,16 +103,13 @@ export default function FinalCta() {
     if (outcome === "not-csv") {
       setFile(null);
       setFileError(NOT_CSV);
-      posthog.capture("audit_request_rejected_not_csv");
       requestAnimationFrame(() => document.getElementById("csv")?.focus());
       return;
     }
     if (outcome === "failed") {
       setSendError(true);
-      posthog.capture("audit_request_failed");
       return;
     }
-    posthog.capture("audit_request_submitted");
     setStep("done");
   }
 
@@ -132,7 +127,6 @@ export default function FinalCta() {
       return;
     }
     setFile(f);
-    posthog.capture("audit_csv_selected");
   }
 
   const field = (
@@ -401,7 +395,7 @@ export default function FinalCta() {
                       href="/privacy"
                       className="text-signal underline underline-offset-2"
                     >
-                      privacy policy
+                      privacy notice
                     </a>
                     .
                   </p>

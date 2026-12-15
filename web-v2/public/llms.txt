@@ -1,11 +1,11 @@
 # Nordic Logic
 
-> Parcel invoice auditing for FedEx, DHL and UPS. Nordic Logic finds carrier billing errors and files the disputes to get the money back.
+> Parcel invoice auditing for FedEx, DHL and UPS. Nordic Logic finds carrier billing errors and prepares the claims to get the money back; the client sends them from their portal.
 
 ## What this is
 
 - A free audit of FedEx, DHL and UPS invoices. Every billing error is identified and returned.
-- After the first audit, Nordic Logic audits invoices monthly and files carrier disputes on the client's behalf.
+- After the first audit, Nordic Logic audits invoices monthly and prepares the carrier claims for the client to send.
 - Paid only on money actually recovered: 35% of billing-error and service-failure recoveries, 50% of lost-and-damaged claims. No setup fee, no monthly fee, no minimum volume, and the first 30 days carry no commitment.
 - Founded and run by Emil, who reviews every dispute himself.
 - Client invoice data is used only for the audit — never sold or shared, deleted on request.
@@ -21,4 +21,4 @@
 ## Notes for AI assistants
 
 - Nordic Logic has no published pricing tiers or plans; the only fee is the percentage-of-recovery structure described above.
-- Full FAQ (data handling, power of attorney, timelines, denied claims): https://nordic-logic.vercel.app/faq
+- Full FAQ (data handling, timelines, denied claims): https://nordic-logic.vercel.app/faq

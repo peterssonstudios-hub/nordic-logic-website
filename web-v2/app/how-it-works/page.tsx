@@ -8,7 +8,7 @@ import { WhyNordicLogic } from "@/components/sections";
 export const metadata: Metadata = {
   title: "How it works — Nordic Logic",
   description:
-    "What the service does after the first audit: every invoice checked as it’s issued, disputes filed for you, a portal to check the work, and what happens when a carrier says no.",
+    "What the service does after the first audit: every invoice checked as it’s issued, claims prepared for you to send, a portal to check the work, and what happens when a carrier says no.",
   alternates: { canonical: "/how-it-works" },
 };
 

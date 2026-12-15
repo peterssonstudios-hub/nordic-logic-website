@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import posthog from "posthog-js";
 import s from "./HeroCalculator.module.css";
 import { Button } from "./ui";
 
@@ -120,7 +119,6 @@ export default function HeroCalculator({
   const selectPeriod = (nextPeriod: Period) => {
     if (nextPeriod === period) return;
     setPeriod(nextPeriod);
-    posthog.capture("spend_period_selected", { period: nextPeriod });
   };
 
   /* The slider always drives ANNUAL spend — toggling the period must not move

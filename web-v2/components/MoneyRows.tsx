@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import posthog from "posthog-js";
 import s from "./MoneyRows.module.css";
 import { SpecimenInvoice } from "./SpecimenInvoice";
 import { SmallFinding } from "./SmallFinding";
@@ -274,7 +273,6 @@ export function MoneyRows() {
 
   const select = (i: number) => {
     if (i === open) return;
-    posthog.capture("money_issue_selected", { issue_type: ROWS[i].key });
     setOpen(i);
     setSlots((cur) => {
       /* Anything still leaving from a previous click goes now — under fast

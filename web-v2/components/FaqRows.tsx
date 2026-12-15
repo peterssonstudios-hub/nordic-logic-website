@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import posthog from "posthog-js";
 import f from "./FaqRows.module.css";
 
 /* ═══════════════ Common questions — an open answer is a paper card ═══════════════
@@ -34,10 +33,6 @@ export function FaqRows({ items }: { items: [string, string][] }) {
   const [open, setOpen] = useState<Set<number>>(() => new Set());
   const toggle = (i: number) => {
     const isOpening = !open.has(i);
-    posthog.capture("faq_answer_toggled", {
-      faq_index: i,
-      action: isOpening ? "opened" : "closed",
-    });
     setOpen((prev) => {
       const next = new Set(prev);
       if (isOpening) next.add(i);

@@ -72,7 +72,6 @@ const ICONS: Record<string, { paths: string[]; ox: number; oy: number }> = {
     oy: 2,
   },
   decide: { paths: ["M10 0L12.29 2.29L9.41 5.17L10.83 6.59L13.71 3.71L16 6V0H10ZM6 0H0V6L2.29 3.71L7 8.41V16H9V7.59L3.71 2.29L6 0Z"], ox: 4, oy: 4 },
-  poa: { paths: ["M0 20H12V22H0V20ZM4.24 7.07L7.07 4.24L21.21 18.38L18.38 21.21L4.24 7.07ZM11.32 0L16.98 5.66L14.15 8.49L8.49 2.83L11.32 0ZM2.83 8.48L8.49 14.14L5.66 16.97L0 11.31L2.83 8.48Z"], ox: 1.395, oy: 1 },
   file: { paths: ["M2.01 3.03L9.52 6.25L2 5.25L2.01 3.03V3.03ZM9.51 11.75L2 14.97V12.75L9.51 11.75V11.75ZM0.00999999 0L0 7L15 9L0 11L0.00999999 18L21 9L0.00999999 0Z"], ox: 1.5, oy: 3 },
   resolve: { paths: ["M4.5 9H2.5V16H4.5V9ZM10.5 9H8.5V16H10.5V9ZM19 18H0V20H19V18ZM16.5 9H14.5V16H16.5V9ZM9.5 2.26L14.71 5H4.29L9.5 2.26ZM9.5 0L0 5V7H19V5L9.5 0Z"], ox: 2.5, oy: 2 },
   stop: { paths: ["M7.09 12.59L8.5 14L13.5 9L8.5 4L7.09 5.41L9.67 8H0V10H9.67L7.09 12.59ZM16 0H2C0.89 0 0 0.9 0 2V6H2V2H16V16H2V12H0V16C0 17.1 0.89 18 2 18H16C17.1 18 18 17.1 18 16V2C18 0.9 17.1 0 16 0Z"], ox: 3, oy: 3 },
@@ -111,9 +110,12 @@ const TRUNK: Node[] = [
   { id: "decide", title: "You decide" },
 ];
 
+/* ⚠️ NO POWER OF ATTORNEY, AND WE DO NOT FILE, 2026-12-15 (Emil, legal).
+   Nordic Logic may not file claims with carriers. It finds and prepares them
+   in the client portal, and the client sends them. So "Sign a power of
+   attorney" went, and "We file the disputes" became the client's own step. */
 const GO: Node[] = [
-  { id: "poa", title: "Sign a power of attorney" },
-  { id: "file", title: "We file the disputes" },
+  { id: "file", title: "Send the claims we prepare" },
   { id: "resolve", title: "Carriers credit your account" },
 ];
 
@@ -121,7 +123,7 @@ const GO: Node[] = [
    a fork — the "or" is what the layout is already saying. */
 /* One step's beats. The frame draws, then opens, then the title assembles —
    see the note on the observer below for why the last one waits. */
-/* ⚠️ THE FORK IS ONE BEAT, NOT TWO. `poa` and `stop` open together because the
+/* ⚠️ THE FORK IS ONE BEAT, NOT TWO. `file` and `stop` open together because the
    moment one arrives before the other the animation has chosen a branch for the
    reader, and the walk-away arm stops being an equal option — the single thing
    this section exists to prove. Everything else is its own beat, in reading
@@ -139,8 +141,8 @@ const GO: Node[] = [
    the price line below — the steps hand straight over to what they cost. */
 const ORDER: string[][] = [
   ["send", "breakdown", "decide"],
-  ["poa", "stop"],
-  ["file", "resolve"],
+  ["file", "stop"],
+  ["resolve"],
 ];
 
 /* How far apart two steps start. Shorter than one step's full sequence on
@@ -200,11 +202,10 @@ const STOP: Node = { id: "stop", title: "You walk away" };
 const WIRE_FROM: Record<string, number> = {
   "send>breakdown": 0,
   "breakdown>decide": 0,
-  "decide>poa": 0,
+  "decide>file": 0,
   "decide>stop": 0,
-  "poa>file": 1,
-  "file>resolve": 2,
-  tail: 2,
+  "file>resolve": 1,
+  tail: 1,
 };
 
 /** A wire draws after its source step's box is built, on that step's beat. */
@@ -317,9 +318,8 @@ export function FirstAudit() {
     const pairs: [string, string][] = [
       ["send", "breakdown"],
       ["breakdown", "decide"],
-      ["decide", "poa"],
+      ["decide", "file"],
       ["decide", "stop"],
-      ["poa", "file"],
       ["file", "resolve"],
     ];
     /* The two arms of the choice. A fork that leaves from ONE point is not a
@@ -327,7 +327,7 @@ export function FirstAudit() {
        happens, then a thing happens" rather than "you choose". The diamond is a
        diamond in order to say a decision happens here, and exits sharing the
        bottom point were arguing against the shape. */
-    const FORK_ARMS = new Set(["decide>poa", "decide>stop"]);
+    const FORK_ARMS = new Set(["decide>file", "decide>stop"]);
 
     for (const [a, b] of pairs) {
       const A = at(a);

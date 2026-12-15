@@ -264,7 +264,7 @@
    mean nothing. Lighting and releasing makes the accent travel down the steps
    with the reader, which is the order this section is trying to show, for free.
 
-   ⚠️ AND THE TWO ARMS OF THE FORK LIGHT TOGETHER. `poa` and `stop` share one
+   ⚠️ AND THE TWO ARMS OF THE FORK LIGHT TOGETHER. `file` and `stop` share one
    delay deliberately: the moment colour reaches one before the other, the
    animation has chosen a branch for the reader, and the walk-away arm stops
    being an equal option — which is the single thing this section exists to
@@ -438,7 +438,7 @@
 }
 
 /* ── the fork ─────────────────────────────────────────────────────────────
-   Two arms, deliberately unequal. The left continues for three more steps; the
+   Two arms, deliberately unequal. The left continues for two more steps; the
    right is a single card that ends. That asymmetry IS the message — one path
    carries on, the other stops and costs nothing — and a symmetric fork would
    have implied a 50/50 choice, the same mistake the denial section avoided. */
@@ -446,7 +446,7 @@
    "You walk away" landed LAST — under "Carriers resolve", reading as a step
    after the disputes rather than as the other side of "You decide". Side by
    side it is the choice it is on desktop: two narrow arms, the walk-away card
-   level with "Sign a power of attorney". */
+   level with "Send the claims we prepare". */
 .fork {
   display: flex;
   flex-direction: row;

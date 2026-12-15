@@ -18,11 +18,11 @@ import s from "./Contact.module.css";
 const FAQ: { q: string; a: string }[] = [
   {
     q: "How do I send you my invoices?",
-    a: "Share your FedEx or UPS invoice files (CSV or PDF) with your account manager via email or the secure upload method they set up for your account. We audit each invoice as soon as we receive it and file disputes within the window.",
+    a: "Share your FedEx or UPS invoice files (CSV or PDF) with your account manager via email or the secure upload method they set up for your account. We audit each invoice as soon as we receive it and prepare your claims within the window.",
   },
   {
-    q: "When are disputes filed?",
-    a: "Disputes are filed promptly after each audit. Filing deadlines are strict — FedEx: 15 days for late deliveries, 60 days for other overcharges; UPS: 15 days for late deliveries, 180 days for other overcharges — so we prioritise speed.",
+    q: "When should I send my claims?",
+    a: "As soon as they appear on your Disputes page. Filing deadlines are strict — FedEx: 15 days for late deliveries, 60 days for other overcharges; UPS: 15 days for late deliveries, 180 days for other overcharges — so we prepare every claim promptly after each audit.",
   },
   {
     q: "How long do disputes take to resolve?",

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import posthog from "posthog-js";
 import s from "./RecoverySplit.module.css";
 import { useInView } from "./usePlayOnce";
 
@@ -92,7 +91,6 @@ export function RecoverySplit() {
                 if (k === kind) return;
                 setSwitched(true);
                 setKind(k);
-                posthog.capture("recovery_rate_selected", { recovery_type: k });
               }}
             >
               {RATES[k].label} · {pct(RATES[k].rate)}

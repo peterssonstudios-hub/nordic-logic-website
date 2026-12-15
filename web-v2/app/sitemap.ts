@@ -1,10 +1,9 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 
-/* Privacy and Impressum are deliberately left out — both are placeholder
-   stubs (LegalStub) until real legal content lands, and carry `noindex`
-   for the same reason. Listing a page here that tells crawlers not to
-   index it is a contradiction, not a hedge. */
+/* Privacy and Impressum are left out: they are indexable since Emil's real
+   text replaced the stubs (2026-12-15), but there is nothing on them anyone
+   searches for, and the footer links them from every page. */
 const routes = ["", "/about", "/contact", "/faq", "/how-it-works"];
 
 export default function sitemap(): MetadataRoute.Sitemap {

@@ -13,7 +13,6 @@
     "@aws-sdk/s3-request-presigner": "^3.1144.0",
     "@types/three": "0.149.0",
     "next": "^15.5.0",
-    "posthog-js": "^1.434.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "0.149.0"
