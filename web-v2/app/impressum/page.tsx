@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/impressum" },
 };
 
-/* Emil's text (eRecht24, Dec 8 2026), word for word, with one addition: the
+/* Emil's own text (sent Dec 8 2026), word for word, with one addition: the
    phone. German law wants a second fast way to reach the company besides
    email, and this site has no contact form, so the Swedish number stays.
    Emil has only this number and the email (Liam, 2026-12-15). */

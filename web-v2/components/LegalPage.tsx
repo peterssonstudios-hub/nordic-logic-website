@@ -5,7 +5,7 @@ import { Container, Heading } from "./ui";
 /* ═══════════ Legal pages — Emil's text, set plainly ═══════════
 
    2026-12-15. Replaces LegalStub, the deliberately obvious placeholder. The
-   words are Emil's (eRecht24, sent Dec 8 2026); this component only sets
+   words are Emil's own (sent Dec 8 2026); this component only sets
    them. No reveal animation and no decoration: a legal page is read, not
    presented. The site's own nav and footer stay, so the footer links to both
    pages work from either of them. */

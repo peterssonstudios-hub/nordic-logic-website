@@ -14,7 +14,7 @@ const mail = (
 
 /* ═══════════ Privacy notice ═══════════
 
-   Emil's text (eRecht24, Dec 8 2026). What is NOT his, all awaiting his OK
+   Emil's own text (sent Dec 8 2026). What is NOT his, all awaiting his OK
    (Liam sends it, 2026-12-15):
    - Section 2: the hosting gap filled (Vercel), and the log-days gap replaced
      with a sentence, because Vercel publishes no fixed number of days.
