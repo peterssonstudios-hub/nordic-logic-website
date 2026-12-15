@@ -1,0 +1,362 @@
+/* A carrier invoice seen up close, with the finding said out loud beside it.
+   The hero shows invoices en masse, dark, at distance — the haystack. This is
+   one invoice, light, close enough to read — the needle. Different surface on
+   purpose, so the two do not read as the same picture twice. */
+
+.wrap {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  /* the sheet and the bubbles share one 3D space, so the bubbles' depth reads
+     as depth rather than as a scale change */
+  transform-style: preserve-3d;
+  /* ⚠️ ON THE preserve-3d ELEMENT ITSELF, never on a wrapper around it — a
+     transform on an ANCESTOR of a preserve-3d group flattens the group, the
+     same silent failure globals.css records for backdrop-filter. Defaults to 1,
+     so every existing use is untouched; only MoneyRows sets it, because a sheet
+     built for a bento box is taller than the pinned panel it now lives in. */
+  transform: scale(var(--fig-scale, 1));
+  /* In flow, pull the foot of the sheet past the end of the card so the card's
+     overflow crops it. The depth is measured — see SpecimenInvoice.tsx. */
+  margin-bottom: var(--flow-crop, 0px);
+}
+
+@media (min-width: 1024px) {
+  /* An explicit width, not a percentage: once the sheet lifts out of flow its
+     wrapper is shrink-to-fit, so a percentage has nothing to resolve against
+     and the whole sheet collapses narrower than it should be. */
+  .wrap {
+    width: 380px;
+    max-width: none;
+    /* Out of flow at this width, so the same measured depth becomes a downward
+       shift instead of a negative margin. Its container is pinned to the foot of
+       the card, and this pushes the sheet below that by exactly the amount that
+       leaves the lower bubble clear — a fixed depth here left one bubble 3px
+       past the card edge, clipped. */
+    margin-bottom: 0;
+    bottom: var(--flow-crop, 0px);
+  }
+}
+
+/* THE LIFT SHADOW is a pseudo-element whose OPACITY is driven, not a box-shadow
+   whose spread is. Animating box-shadow repaints; with five cards responding to
+   every pointer frame that is five repaints a frame. Opacity on a fixed shadow
+   stays on the compositor and costs nothing.
+
+   Peak alpha is 7.5%, under §9's 8% ceiling — hence the clamped `--ps` rather
+   than `--pz`, which overshoots to 1.4 on the hovered card. */
+.sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 10px 26px rgba(12, 17, 22, 0.075);
+  opacity: var(--ps, 0);
+  pointer-events: none;
+}
+
+/* Paper on the page ground rather than pure white, with a lit edge instead of a
+   flat hairline. The gradient border works here — and did NOT on the glass tiles
+   in the Why panel — because this fill is opaque, so the padding-box layer masks
+   the border-box gradient everywhere except the 1px edge.
+
+   No drop shadow: the frame gives the sheet none. What is left is the
+   proximity lift below, which is the only shadow this element ever shows. */
+.sheet {
+  position: relative;
+  padding: 18px 20px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(var(--color-daylight), var(--color-daylight)) padding-box,
+    var(--glass-edge-line) border-box;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.brand {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--color-ink);
+}
+.ref {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--color-steel);
+}
+
+.rule {
+  height: 1px;
+  margin: 14px 0;
+  background: var(--color-frost);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 18px;
+  align-items: baseline;
+}
+.key {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--color-steel);
+  white-space: nowrap;
+}
+.val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate);
+  text-align: right;
+}
+
+.charge {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+}
+.chargeLbl {
+  font-size: 12.5px;
+  color: var(--color-slate);
+}
+.chargeAmt {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate);
+}
+/* the line the finding is about — weight alone carries it now that the brush
+   is gone, which is quieter and lets the bubble do the talking */
+.hot .chargeLbl,
+.hot .chargeAmt {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.totalLbl {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--color-steel);
+}
+.totalAmt {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+
+/* ── the findings ─────────────────────────────────────────────────────────
+   Message bubbles overlapping the sheet, after the notification bubbles on
+   ramp.com. They carry what a person noticed, in a person's words, against a
+   document that only carries numbers. No emoji — the voice here is sober.
+   The bubble itself lives in bubble.module.css and is shared with the small
+   record boxes; what stays here is only where it sits.
+
+   THREE LAYERS, THREE JOBS. One element cannot both hold an entrance animation
+   and a hover transform — `animation-fill-mode: forwards` pins the transform
+   and the hover has nothing left to write to. So each bubble is a positioned
+   wrapper that handles interaction, around a bubble that handles only its own
+   arrival. The sheet has no entrance of its own — see the note further down —
+   so only its hover tilt needs the same split.
+   ──────────────────────────────────────────────────────────────────────── */
+
+.bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* every element between the perspective and a 3D child has to preserve it,
+     or the child is flattened into this one's plane */
+  transform-style: preserve-3d;
+}
+
+/* The interactive layer. Vertical placement is measured against the flagged row
+   and set inline — one bubble above it, one below, so the charge they are
+   talking about is never covered at any width. See SpecimenInvoice.tsx. */
+.bubbleAt {
+  position: absolute;
+  max-width: 90%;
+  transform-style: preserve-3d;
+}
+
+/* on a narrow column the bubbles sit over the sheet; the card would clip them
+   if they reached outside it */
+.left .bubbleAt {
+  left: 8px;
+}
+.right .bubbleAt {
+  right: 8px;
+}
+
+@media (min-width: 1024px) {
+  .bubbleAt {
+    width: 240px;
+    max-width: none;
+  }
+  /* They reach out into the empty half of the card, overlapping the sheet only
+     at its edge. That is what fills the box — the bubbles are not an overlay on
+     the picture, they are half of the picture. How far they reach is per-card,
+     because the two boxes have very different amounts of room. */
+  .left .bubbleAt {
+    left: var(--bubble-x, -54px);
+  }
+  .right .bubbleAt {
+    right: var(--bubble-x, -54px);
+  }
+}
+
+.b1 {
+  composes: bubble from "./bubble.module.css";
+}
+.b2 {
+  composes: bubble from "./bubble.module.css";
+}
+/* the wrapper owns the position now, so the bubble just fills it */
+.wrap .b1,
+.wrap .b2 {
+  position: relative;
+  width: 100%;
+}
+
+/* ── the reveal ───────────────────────────────────────────────────────────
+   The two bubbles arrive from OPPOSING sides, one from the left and one from
+   the right, at different depths behind the sheet. Nothing shares a vector, a
+   duration or an easing with the other. */
+
+/* The sheet is the evidence, not a performance of the evidence — it renders at
+   full opacity from the first frame, with no entrance of its own. This used to
+   carry a `swing` tumble on `.wrap` and a `sheetIn` opacity fade on `.sheet`,
+   sharing one gesture with the bubbles ("together, not identical"). Cut: the
+   document is a plain fact the reader should be able to look at immediately,
+   not something that arrives. The bubbles below still animate in on their own
+   — they are commentary, and commentary can arrive.
+
+   This also removes a real flash: `.sheet` carries no opacity:0 outside of what
+   `sheetIn`'s `from` declared, so before this cut the sheet was visible on first
+   paint, then snapped to opacity:0 the instant `.playing` landed and the
+   animation's `from` keyframe took hold, then faded back up — a visible flash,
+   not a hidden-then-revealed state. */
+
+/* CSS Modules scopes class names PER FILE. Writing `.run` here compiles to this
+   stylesheet's own `run`, which is a different class from bubble.module.css's —
+   so the selector matched nothing and the bubbles quietly kept the shared
+   animation. Composing it means one class name carries both. */
+.run {
+  composes: run from "./bubble.module.css";
+}
+
+/* On a touchscreen the bubbles sit ON the sheet rather than beside it, so the
+   depth travel below has nowhere clear to cross — there, the plain rise stays. */
+@media (hover: hover) and (pointer: fine) {
+  .tilt .bubbles.run .b1,
+  .tilt .bubbles.run .b2 {
+    /* outranks the shared `.run .bubble` rule; equal specificity would have left
+       which animation wins depending on stylesheet order */
+    animation-name: arrive;
+  }
+}
+
+/* TWO STOPS. The previous version had three, and the middle one was felt.
+
+   CSS applies the timing function BETWEEN EACH PAIR of keyframes, so an extra
+   stop means ease-out into it and ease-out again away from it — a decelerate,
+   a hitch, then a re-accelerate. That mid-stop existed to route each bubble
+   around the side of the sheet, because a bubble traveling from behind it to in
+   front of it must cross its plane, and two flat planes intersecting in 3D get
+   split by the renderer: part draws in front, part behind, snapping as it goes.
+
+   Starting IN FRONT removes the reason for the detour. The bubble begins nearer
+   the viewer than it ends and settles back to its resting depth, so it never
+   approaches the sheet's plane, nothing can intersect, and the whole arrival is
+   one uninterrupted segment again. Depth is carried by the settle rather than by
+   a crossing, and the spin is the Z tilt resolving in place. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--fx, 0), var(--fy, 0), var(--fz, 0)) rotateZ(var(--rz, 0deg));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateZ(0deg);
+  }
+}
+
+/* ── the hover ────────────────────────────────────────────────────────────
+   Gated to exactly what the hook itself listens on. Without this the resting
+   depth still applies on a touchscreen — where nothing drives it — and the
+   perspective silently renders the bubbles 3–5% larger and slightly softer for
+   no interactive payoff at all.
+
+   NO TWO LAYERS SHARE SETTINGS. Not the kind of motion, not the strength, not
+   the dominant axis, not the depth gain, not the settle time:
+
+     sheet     rotation-led   4.0° / 3.2°   repel  3 / 2px    +8px   140ms linear
+     bubble 1  translation    no rotation   repel 18 / 11px   +12px  260ms
+     bubble 2  translation    no rotation   repel 10 / 20px   +20px  340ms
+
+   Repel is the negative of the pointer vector: cursor right pushes left. The
+   sheet is rotation-led because it is a plane; the bubbles are objects in front
+   of it, so they displace instead — and they scatter on different dominant axes
+   so the three separate from each other rather than sliding as one block. */
+@media (hover: hover) and (pointer: fine) {
+  /* MAGNITUDES CUT FOR THE SHARED CURSOR. These were tuned when one card moved
+     at a time; with all five responding together the same angle is roughly five
+     times the visual noise, and the section starts to read as the page wobbling
+     rather than as depth. About a third of the single-card values. */
+  .tilt .sheet {
+    transform: rotateX(calc(var(--py, 0) * 1.6deg)) rotateY(calc(var(--px, 0) * 1.3deg))
+      translate3d(calc(var(--px, 0) * -1.5px), calc(var(--py, 0) * -1px), calc(var(--pz, 0) * 5px));
+    transition: transform 140ms linear;
+  }
+
+  .tilt .a1 {
+    transform: translate3d(
+      calc(var(--px, 0) * -7px),
+      calc(var(--py, 0) * -4.5px),
+      calc(var(--bz, 0px) + var(--pz, 0) * 6px)
+    );
+    transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .tilt .a2 {
+    transform: translate3d(
+      calc(var(--px, 0) * -4px),
+      calc(var(--py, 0) * -8px),
+      calc(var(--bz, 0px) + var(--pz, 0) * 9px)
+    );
+    transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* .sheet no longer has an entrance to reset — it is always at opacity 1. */
+  .tilt .bubbles.run .b1,
+  .tilt .bubbles.run .b2 {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .tilt .sheet,
+  .tilt .a1,
+  .tilt .a2 {
+    transform: none !important;
+    transition: none !important;
+  }
+}

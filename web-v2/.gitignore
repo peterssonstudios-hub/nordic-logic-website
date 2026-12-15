@@ -1,0 +1,3 @@
+.env
+# PostHog wizard helper notes for AI tools, not site code
+.claude/

@@ -1,0 +1,572 @@
+/* ═══ The client portal, being used — see DashboardDemo.tsx. Liam's Figma
+   layout at its own 1387 x 943, in the page's tokens: onyx sidebar, daylight
+   body, paper cards with frost hairlines, signal blue for the client's money.
+   Everything here is in DESIGN pixels; the stage is scaled to fit. ═══ */
+
+/* The slot on the page: takes the scaled height so the page flows around it. */
+/* The HEIGHT is CSS so nothing below it moves on first paint (2026-12-05).
+   1387 = W, 1039 = H + REST (943 + 96) in DashboardDemo.tsx — change them
+   together. The SCALE is --k, the container's width over 1387px, written by
+   the inline FIT_SCRIPT before first paint and kept current by a
+   ResizeObserver (see DashboardDemo.tsx for why it is not pure CSS). */
+.fit {
+  position: relative;
+  width: 100%;
+  max-width: 1387px;
+  aspect-ratio: 1387 / 1039;
+}
+
+/* The window. Rounded and lifted like the page's other documents, with room
+   below the frame for the cursor to rest in, as in the Figma. */
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  /* without any script: the scale of the widest container (1152 / 1387) */
+  transform: scale(var(--k, 0.8306));
+}
+.window {
+  position: relative;
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  border: 1px solid var(--color-frost);
+  border-radius: 20px;
+  background: var(--color-daylight);
+  box-shadow:
+    0 1px 2px rgba(12, 17, 22, 0.04),
+    0 40px 80px -40px rgba(12, 17, 22, 0.3);
+  overflow: hidden;
+  font-family: var(--font-body);
+  color: var(--color-ink);
+}
+
+/* ── sidebar ─────────────────────────────────────────────────────────────── */
+.side {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 12px 20px;
+  background: var(--color-onyx);
+  color: var(--color-paper);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 24px;
+}
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--color-signal);
+  color: var(--color-paper);
+}
+.brandName {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+}
+.brandSub {
+  display: block;
+  font-size: 12px;
+  color: var(--color-onyx-text);
+}
+.navLabel {
+  margin: 0 0 10px;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-onyx-text);
+}
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 14.5px;
+  color: color-mix(in srgb, var(--color-paper) 72%, transparent);
+}
+.navItem svg {
+  width: 17px;
+  height: 17px;
+}
+.navOn {
+  background: var(--color-onyx-lift);
+  color: var(--color-paper);
+}
+.powered {
+  margin: auto 0 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--color-onyx-text);
+}
+
+/* ── main ────────────────────────────────────────────────────────────────── */
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 74px;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--color-frost);
+  background: var(--color-paper);
+}
+.company {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 500;
+}
+.hold {
+  position: relative;
+  display: inline-block;
+}
+.holdGhost {
+  visibility: hidden;
+}
+.holdLive {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.companySub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--color-slate);
+}
+.topRight {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 300px;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--color-frost);
+  border-radius: var(--radius-full);
+  background: var(--color-daylight);
+  font-size: 12.5px;
+  color: var(--color-steel);
+}
+.search svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.searchText {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  color: var(--color-slate);
+  white-space: nowrap;
+}
+.searchVerb {
+  color: var(--color-steel);
+}
+.caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 16px;
+  margin-left: 1px;
+  background: var(--color-signal);
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+/* The account: the commonly known person glyph in a circle, and its label.
+   Per Liam's frame, 2026-09-19 — no photo, no username. */
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--color-haze);
+  color: var(--color-signal);
+}
+.avatar svg {
+  width: 22px;
+  height: 22px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 32px;
+}
+
+.card {
+  position: relative;
+  border: 1px solid var(--color-frost);
+  border-radius: 14px;
+  background: var(--color-paper);
+  transition:
+    transform 320ms var(--ease-out-soft),
+    box-shadow 320ms var(--ease-out-soft),
+    border-color 320ms ease;
+}
+/* The hover the cursor performs — and the real one, for a visitor's own
+   mouse: it is the same state. */
+.lift,
+.kpi:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--color-signal) 30%, var(--color-frost));
+  box-shadow: 0 14px 30px -18px rgba(27, 77, 255, 0.35);
+}
+
+.label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-slate);
+}
+.caption {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-steel);
+}
+
+/* Values count up from zero — no skeleton (Liam, 2026-09-19). */
+.value,
+.bigValue,
+.countValue {
+  position: relative;
+  display: block;
+  margin: 10px 0 8px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  /* Proportional digits, as in the Figma. Tabular figures made the display
+     face read as monospaced at this size; the cost is a slight width change
+     at the end of the number while it rises, which reads as the rise. */
+}
+.value {
+  height: 34px;
+  font-size: 28px;
+  line-height: 34px;
+}
+.bigValue {
+  height: 50px;
+  font-size: 44px;
+  line-height: 50px;
+  letter-spacing: -0.03em;
+}
+.countValue {
+  height: 38px;
+  margin: 0 0 4px;
+  font-size: 32px;
+  line-height: 38px;
+}
+/* ── row 1: KPIs ─────────────────────────────────────────────────────────── */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.kpi {
+  height: 117px;
+  padding: 20px;
+}
+
+/* ── row 2 ───────────────────────────────────────────────────────────────── */
+.row2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.075fr) minmax(0, 1fr);
+  gap: 16px;
+  height: 250px;
+}
+.total {
+  padding: 20px 20px 16px;
+}
+.trend {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 8px;
+  height: 98px;
+  margin-top: 10px;
+}
+.trendAxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--color-steel);
+  text-align: right;
+}
+.trendSvg {
+  width: 100%;
+  height: 98px;
+  overflow: visible;
+}
+.grid {
+  stroke: var(--color-frost);
+  stroke-width: 1;
+}
+.trendLine {
+  fill: none;
+  stroke: var(--color-signal);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.run .trendLine {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1400ms var(--ease-out-soft) var(--d, 0ms);
+}
+
+/* The cursor's hit area on the end of the trend line — invisible. */
+.hit {
+  fill: transparent;
+}
+.trendDot {
+  fill: var(--color-paper);
+  stroke: var(--color-signal);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.dotOn {
+  opacity: 1;
+}
+.trendTip {
+  right: -6px;
+  top: -34px;
+}
+
+.disputes {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px;
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 22px 0 auto;
+}
+.count {
+  display: flex;
+  flex-direction: column;
+}
+.split {
+  display: flex;
+  gap: 4px;
+  height: 14px;
+}
+.split span {
+  flex-basis: 0;
+  border-radius: var(--radius-full);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+.run .split span {
+  transform: none;
+  transition: transform 900ms var(--ease-out-soft) var(--d, 0ms);
+}
+.splitResolved {
+  background: var(--color-signal);
+}
+.splitOpen {
+  background: var(--color-haze);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-signal) 25%, transparent);
+}
+
+.legend {
+  display: flex;
+  gap: 18px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--color-slate);
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.keyResolved {
+  background: var(--color-signal);
+}
+.keyOpen {
+  background: var(--color-haze);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-signal) 25%, transparent);
+}
+
+/* ── row 3: the six months ───────────────────────────────────────────────── */
+.bars {
+  padding: 24px;
+}
+.barArea {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 12px;
+  height: 262px;
+  margin-top: 18px;
+}
+.barAxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 26px;
+  font-size: 11px;
+  color: var(--color-steel);
+  text-align: right;
+}
+.barPlot {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 56px;
+  padding: 0 24px;
+  background-image: linear-gradient(to bottom, var(--color-frost) 1px, transparent 1px);
+  background-size: 100% calc((100% - 26px) / 3);
+}
+.barCol {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+.barTrack {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  flex: 1;
+}
+.bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: 8px 8px 3px 3px;
+  background: var(--color-haze);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  transition: background-color 200ms ease;
+}
+.run .bar {
+  transform: none;
+  transition:
+    transform 900ms var(--ease-out-soft) var(--d, 0ms),
+    background-color 200ms ease;
+}
+
+.barOn,
+.bar:hover {
+  background: var(--color-signal);
+}
+.barLabel {
+  height: 26px;
+  padding-top: 8px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--color-slate);
+  white-space: nowrap;
+}
+
+/* ── tooltips ─────────────────────────────────────────────────────────────── */
+.tip {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity 200ms ease,
+    transform 200ms var(--ease-out-soft);
+  pointer-events: none;
+}
+.tipOn,
+.bar:hover .tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.trendTip {
+  left: auto;
+  bottom: auto;
+  transform: translate(0, 4px);
+}
+.trendTip.tipOn {
+  transform: none;
+}
+
+/* ── the cursor ──────────────────────────────────────────────────────────── */
+.cursor {
+  position: absolute;
+  z-index: 10;
+  top: -4px;
+  left: -4px;
+  opacity: 0;
+  filter: drop-shadow(0 3px 6px rgba(12, 17, 22, 0.25));
+  transition:
+    transform 850ms cubic-bezier(0.45, 0, 0.2, 1),
+    opacity 300ms ease;
+  pointer-events: none;
+}
+.cursorOn {
+  opacity: 1;
+}
+
+/* Resting after the 3D hero: everything is already drawn at its final state. */
+.still .trendLine,
+.still .split span,
+.still .bar {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,134 @@
+/* Report a claim — measurements from Emil's templates/portal/report_claim.html. */
+
+/* the form takes the wide column; what the carrier will ask for sits beside it */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+}
+.docs {
+  position: sticky;
+  top: 0;
+}
+
+/* Manual review notice: amber, with the claim glyph */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  border: 1px solid #efd9ad; /* the portal's --color-warn-line */
+  border-radius: 10px;
+  background: #fcf3e3; /* --color-warn-tint */
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #8a5300; /* --color-warn */
+}
+.notice svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+.notice strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.field {
+  margin-bottom: 18px;
+}
+.field textarea {
+  min-height: 128px;
+}
+
+/* The photo: Emil's drop-style box. In the hero it is only the box — no
+   file input, nothing to upload. */
+.drop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 1px dashed color-mix(in srgb, var(--color-steel) 55%, var(--color-frost));
+  border-radius: 10px;
+  background: var(--color-daylight);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+.drop:hover {
+  border-color: var(--color-signal);
+  background: var(--color-paper);
+}
+.dropIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--color-haze);
+  color: var(--color-signal);
+}
+.dropIcon svg {
+  width: 18px;
+  height: 18px;
+}
+.dropText {
+  min-width: 0;
+  font-size: 14px;
+}
+.dropCta {
+  font-weight: 500;
+  color: var(--color-signal);
+}
+.dropName {
+  display: block;
+  font-size: 13px;
+  color: var(--color-slate);
+}
+.actions {
+  display: flex;
+  padding-top: 4px;
+}
+
+/* What documentation is needed */
+.lede {
+  margin-bottom: 16px !important;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--color-slate);
+}
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 16px;
+  list-style: none;
+}
+.list li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-slate);
+}
+.list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--color-signal);
+}

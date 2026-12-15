@@ -1,0 +1,29 @@
+/* The hero headline's per-character shell. See HeroTitle.tsx for why it plays
+   once on mount and takes no hover. */
+
+.title {
+  margin: 0;
+}
+
+/* The word is what keeps the line breaking in the right place: every character
+   is an inline-block so it can carry a transform, and a run of inline-blocks
+   may break between ANY two of them. Without this the headline wraps mid-word —
+   it did exactly that when the denial heading was first split. */
+.word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.char {
+  display: inline-block;
+  /* No transition. The script writes the exact value for this frame; a
+     transition on top would lag behind it. */
+  will-change: auto;
+}
+
+/* Hidden only once the component has decided it will drive them — so reduced
+   motion, and any failure to hydrate, leave a plain readable headline rather
+   than an invisible one. */
+.armed .char {
+  opacity: 0;
+}

@@ -1,0 +1,88 @@
+/* ═══ The hero's second line — see ErrorPill.tsx. Text only since
+   2026-12-05: "No" in slate, the typed word in Signal, a caret. ═══ */
+
+.line {
+  position: relative;
+  /* Close under the title (Liam, 2026-12-05: "closer to the main title").
+     The title's line box is 1.0 so this is the real gap, glyph to glyph
+     near enough. */
+  margin: 14px 0 0;
+  font-family: var(--font-display);
+  /* ONE LINE AT EVERY WIDTH (Liam, 2026-09-28). The size is set by the
+     LONGEST item, so it holds still while the words change: "No fee unless
+     we recover" is ~12.1em of type. 100vw less the 40px of gutters, divided
+     by that with spare, is the largest size that always fits: the full 26px
+     down to about 400px, ~20px on a 320px phone. If a longer item is ever
+     added, re-measure the divisor. */
+  font-size: min(26px, calc((100vw - 64px) / 12.6));
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--color-slate);
+  white-space: nowrap;
+}
+
+.lead {
+  white-space: nowrap;
+}
+
+/* The word's slot: as wide as the whole word being typed, easing to the
+   next word's width only while it is empty. Plain inline-block, no
+   overflow: anything but visible would move its baseline off the line. */
+.slot {
+  display: inline-block;
+  box-sizing: border-box;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: baseline;
+  color: var(--color-signal);
+  transition: width 360ms var(--ease-out-soft);
+}
+
+.word {
+  white-space: pre;
+}
+
+/* The caret: a Signal bar the height of the capitals, solid while typing
+   and erasing, blinking while a word holds. */
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.95em;
+  margin-left: 3px;
+  vertical-align: -0.14em;
+  border-radius: 1px;
+  background: currentColor;
+  animation: blink 1060ms steps(1, end) infinite;
+}
+.solid {
+  animation: none;
+}
+@keyframes blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.01%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The measuring copies: laid out, invisible, out of flow. */
+.measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.measure .slot {
+  width: auto !important;
+  transition: none;
+}
+.measure .caret {
+  animation: none;
+}

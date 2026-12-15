@@ -1,0 +1,678 @@
+/* ═══════════════════ Your first audit — the task flow ═══════════════════
+
+   Replaces the pinned pen-drawn map. Three things changed and each was a
+   deliberate trade:
+
+   1. STRUCTURE OVER SEQUENCE. The map drew six steps as one unbroken line,
+      which could only say "then, then, then". The first audit has a real
+      decision in it — after the breakdown you either go ahead or you do not —
+      and a single line cannot show a choice. The fork is the point of the
+      rebuild; without it this is six rounded boxes anyone could draw.
+
+   2. THE PEN STAYS. Cards give the structure, but the connectors are drawn
+      with the same brush as the old map (mapPath's `through` + `outlineOf`),
+      not 1px SVG lines. Losing the handmade quality was the main risk of moving
+      to a flow, and this is what avoids it.
+
+   3. NO PIN. The map held the scroll for 1.3 screens, and it was the first of
+      three consecutive scroll-driven sections. This reveals on entry instead,
+      which takes the run down to two. */
+
+.scene {
+  /* Mirrors DRAW_MS / OPEN_MS in FirstAudit.tsx. The TSX owns them because it
+     also owns TEXT_AFTER, which is derived from both — one source, so the text
+     can never start before the frame has finished making room for it. */
+  /* No padding under the last card: the room here existed only to give the
+     tail a run, and the tail is gone (2026-09-21). The section's own padding
+     is what separates this from the chapter below now. */
+  padding-bottom: 0;
+  --draw-ms: 340ms;
+
+  --open-ms: 480ms;
+  --line-ms: 440ms;
+  /* The pulse spans its own step and the wire leaving it, so the blue is still
+     lit while the line draws and releases as the next box starts — which is the
+     hand-off. It is exactly one beat: DRAW + OPEN + LINE. */
+  --pulse-ms: 1260ms;
+  position: relative;
+  margin-top: 40px;
+  /* Room for the tail to curve from "Carriers resolve" out to the container
+     edge, where the price line picks it up. A bend needs vertical distance or
+     it flattens into a diagonal. */
+  padding-bottom: 88px;
+}
+@media (min-width: 900px) {
+  .scene {
+    padding-bottom: 0;
+  }
+}
+
+/* The stroke layer sits under the cards and never intercepts a click. */
+.ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.grid {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 34px;
+}
+
+/* One card. Paper and lifted, because these are objects arranged in space with
+   things drawn between them — the same role the stack cards play. */
+/* ⚠️ THE ARTICLE HOLDS ITS FULL SIZE FROM THE FIRST FRAME and paints nothing.
+   The fill, the radius and the shadow moved to `.frame`, which is the only
+   thing that grows.
+
+   That is not tidiness — it is what keeps the connectors attached. They are
+   measured from offsetLeft/offsetTop precisely BECAUSE those are transform
+   free, and this file already records the cost of getting it wrong: cards
+   resting at translateY(10px) drew all six wires 10px low and they stayed
+   detached, because a transform does not change layout and the ResizeObserver
+   never fired. Growing the article itself would be that failure at sixty
+   pixels instead of ten, on every step. */
+.node {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ── the frame ────────────────────────────────────────────────────────────
+   Starts hugging the icon and opens sideways to make room for the title.
+
+   Width, not scaleX: a scaled frame takes its radius and its border with it,
+   so the corners flatten as it opens and the 1px edge thins to nothing. Width
+   is a layout property on an ABSOLUTE element, so it costs a layout pass on
+   this element alone and nothing around it moves. */
+.frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  /* icon (20) + both paddings (40), so at rest it is exactly the icon's box */
+  width: 60px;
+  border-radius: var(--radius-lg);
+  background: var(--color-paper);
+  box-shadow: 0 1px 2px rgba(12, 17, 22, 0.04);
+  opacity: 0;
+}
+
+/* THE BORDER DRAWS ITSELF, in two strokes rather than four: one pseudo-element
+   runs the top and right, the other the bottom and left, each scaling out from
+   the corner they start at. Two elements meet at opposite corners and close the
+   box, which is enough — four would be four things to keep in step for a
+   difference nobody can see.
+
+   It is drawn on the FRAME because the icons cannot be. They are filled
+   compound paths, so there is no stroke for a dash offset to act on. */
+/* ⚠️ THE PULSE LIGHTS THE BOX AND LEAVES IT. Each frame's border arrives in
+   SIGNAL and settles to frost as the chain moves to the next step, so the blue
+   travels down the flow instead of accumulating in it.
+
+   The alternative — every completed box keeping a blue edge — was considered
+   and rejected with Liam: the wires are already permanently blue, so a flow
+   whose boxes also ended blue would be blue everywhere at rest, and the pulse
+   would have nothing to read against. One rule: BLUE IS WHERE THE FLOW IS NOW. */
+.frame::before,
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid var(--color-frost);
+  clip-path: inset(0 0 50% 0);
+  opacity: 0;
+}
+.frame::after {
+  clip-path: inset(50% 0 0 0);
+}
+
+.on .frame {
+  animation: frameIn calc(var(--draw-ms) + var(--open-ms)) ease-in-out var(--d, 0ms) forwards;
+}
+.on .frame::before,
+.on .frame::after {
+  animation:
+    edgeDraw var(--draw-ms) ease-in-out var(--d, 0ms) forwards,
+    edgePulse var(--pulse-ms) ease-in-out var(--d, 0ms) forwards;
+}
+.on .frame::after {
+  animation-delay: calc(var(--d, 0ms) + 90ms);
+}
+
+/* ── the decision, as a diamond ────────────────────────────────────────────
+   The pivot of the flow, and the only card the reader has to act on.
+
+   The article keeps a plain square box and paints nothing itself; `.face` is a
+   rotated square sitting behind the label, carrying the fill, the ring and the
+   radius. Two things fall out of doing it that way: the type stays upright
+   (rotating the card would rotate its text), and the ring survives (a clip-path
+   diamond would clip the box-shadow away with the corners).
+
+   The box is the diamond's DIAGONAL, so the article's top and bottom edges land
+   on the diamond's points — which is what the connectors measure against. Size
+   the box to the square instead and every wire stops short, inside the shape. */
+.diamond {
+  position: relative;
+  width: 190px;
+  height: 190px;
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  /* Stacked and centred, like the exit diamond. Side by side, the mark and the
+     title formed a wide pair that sat off the shape's vertical axis — in a
+     diamond the widest room is the middle, so anything laid out horizontally
+     drifts out of the centre it should be sitting in. */
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  text-align: center;
+}
+
+/* ⛔ THE DIAMONDS ARE GONE, 2026-09-16 — both the decision and the exit are
+   ordinary cards now. `.diamond`, `.face` and `.outbound` below are unused and
+   left only because the geometry note on `.face` (the 14.64% inset that makes a
+   square whose diagonal is its box) is the kind of thing that is expensive to
+   work out twice. Delete them when it is clear nothing wants a diamond back.
+
+   WHY THEY WENT: the shape says "decision" to someone who reads flowcharts and
+   "this one is different" to everyone else, and the audience here is shippers,
+   not UX designers. What carries the choice without any convention is the FORK
+   — two wires leaving one box — and the pulse now splits there, one arriving
+   and two leaving, which says it in motion rather than in shape. */
+
+.face {
+  position: absolute;
+  /* (1 - 1/√2) / 2 — the inset that makes a square whose diagonal is the box */
+  inset: 14.64%;
+  border-radius: var(--radius-sm);
+  background: var(--color-haze);
+  box-shadow:
+    0 0 0 1px var(--color-signal),
+    0 1px 2px rgba(12, 17, 22, 0.04);
+  /* 45deg is the resting angle — the square is a diamond because it is turned
+     a quarter. The opening adds a FULL TURN on top of that and scales up from
+     the icon, so the shape arrives by unfolding rather than by fading in.
+
+     405 = 45 + 360, so it lands exactly where it rests. Rotating to 45 from
+     -315 would look identical and read wrong in the code. */
+  transform: rotate(45deg);
+  transform-origin: center;
+}
+
+.on .face,
+.run .outbound .face {
+  animation: faceOpen var(--turn-ms) var(--ease-out-soft) var(--d, 0ms) both;
+}
+
+@keyframes faceOpen {
+  from {
+    /* hugging the icon: the face is inset to 14.64%, so 0.3 of that box is
+       roughly the 20px mark plus its breathing room */
+    transform: rotate(45deg) scale(0.3);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(405deg) scale(1);
+    opacity: 1;
+  }
+}
+
+/* ⚠️ THE OUTBOUND MARK HAS TO BE BROUGHT BACK EXPLICITLY. `.mark` now rests
+   at opacity 0 and is revealed by `.on`, which only the <article> steps carry —
+   the exit diamond is a <span> outside that system, so its arrow simply
+   vanished when the new rule landed. It rides the scene's own `.run` instead. */
+.run .outbound .mark {
+  animation: markIn var(--draw-ms) ease-in-out calc(var(--d, 0ms) + 100ms) forwards;
+}
+
+.diamond .mark,
+.diamond .nodeTitle,
+.outbound .mark {
+  position: relative;
+  z-index: 1;
+}
+.diamond .mark,
+.outbound .mark {
+  color: var(--color-signal);
+}
+
+/* Steel rather than ink: the mark is a locator, and it should not compete with
+   the title sitting next to it. */
+/* The icon settles in, lights to signal, and goes back to neutral.
+
+   ⚠️ IT DOES NOT STAY LIT. Signal marks ONE thing on this page, and six
+   permanently blue icons spend that — by the end of the flow the colour would
+   mean nothing. Lighting and releasing makes the accent travel down the steps
+   with the reader, which is the order this section is trying to show, for free.
+
+   ⚠️ AND THE TWO ARMS OF THE FORK LIGHT TOGETHER. `poa` and `stop` share one
+   delay deliberately: the moment colour reaches one before the other, the
+   animation has chosen a branch for the reader, and the walk-away arm stops
+   being an equal option — which is the single thing this section exists to
+   prove. */
+.mark {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-steel);
+  opacity: 0;
+  /* Slides in from the left rather than scaling up: the flow reads left to
+     right, so an icon arriving along that axis belongs to the movement. */
+  transform: translateX(-14px);
+}
+.on .mark {
+  animation:
+    markIn var(--draw-ms) ease-in-out calc(var(--d, 0ms) + 100ms) forwards,
+    markLit var(--pulse-ms) ease-in-out var(--d, 0ms) forwards;
+}
+
+@keyframes markIn {
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+/* Same stops as the border, so the icon and its frame light and release as one
+   thing rather than as two overlapping effects. */
+@keyframes markLit {
+  0%,
+  16% {
+    color: var(--color-steel);
+  }
+  51%,
+  67% {
+    color: var(--color-signal);
+  }
+  100% {
+    color: var(--color-steel);
+  }
+}
+
+/* Hugs the icon while the border draws, THEN opens. One animation rather than
+   two so the two phases cannot drift apart: the hold to 42% is the draw. */
+@keyframes frameIn {
+  0% {
+    opacity: 0;
+    width: 60px;
+  }
+  26% {
+    opacity: 1;
+    width: 60px;
+  }
+  42% {
+    width: 60px;
+  }
+  100% {
+    opacity: 1;
+    width: 100%;
+  }
+}
+/* The two halves each sweep from their own corner. */
+@keyframes edgeDraw {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Arrives lit, holds while this step is the one being built, releases as the
+   next one starts. The hold is roughly one BEAT, so the blue is handed on
+   rather than fading out in place. */
+/* THE CARRIER SLABS' STOPS, exactly: rest through 16%, full across 51-67%,
+   released by 100%, on ease-in-out. That figure is this page's reference for a
+   pulse and the dwell is most of why it reads as calm. Here the dwell lands
+   while the wire draws, so the blue is at full strength on the step the flow is
+   currently leaving. */
+/* The last step's edge lights and STAYS — see `hold` in the component. The
+   page's one rule here was "blue is where the flow is now"; at the end of the
+   flow, that is this step. */
+/* AND THEN IT BREATHES (Liam, 2026-09-28: "so it feels alive"). Once the hold
+   has landed on signal, the edge keeps pulsing on the How it works page's
+   clock: the carrier slabs' 5s cycle, the same ease-in-out and the same
+   dwell stops. It starts at full signal, so it picks up from the hold with no
+   jump; the dip is to a pale signal, never to frost, so the step never reads
+   as released. The icon holds still — only the stroke moves. */
+.on.hold .frame::before,
+.on.hold .frame::after {
+  animation:
+    edgeDraw var(--draw-ms) ease-in-out var(--d, 0ms) forwards,
+    edgeHold calc(var(--pulse-ms) * 0.6) ease-in-out var(--d, 0ms) forwards,
+    edgeBreath 5s ease-in-out calc(var(--d, 0ms) + var(--pulse-ms) * 0.6) infinite;
+}
+@keyframes edgeBreath {
+  0%,
+  16% {
+    border-color: var(--color-signal);
+  }
+  51%,
+  67% {
+    border-color: color-mix(in srgb, var(--color-signal) 28%, var(--color-frost));
+  }
+  100% {
+    border-color: var(--color-signal);
+  }
+}
+.on.hold .mark {
+  animation:
+    markIn var(--draw-ms) ease-in-out calc(var(--d, 0ms) + 100ms) forwards,
+    markHold calc(var(--pulse-ms) * 0.6) ease-in-out var(--d, 0ms) forwards;
+}
+@keyframes edgeHold {
+  0%,
+  27% {
+    border-color: var(--color-frost);
+  }
+  100% {
+    border-color: var(--color-signal);
+  }
+}
+@keyframes markHold {
+  0%,
+  27% {
+    color: var(--color-steel);
+  }
+  100% {
+    color: var(--color-signal);
+  }
+}
+
+@keyframes edgePulse {
+  0%,
+  16% {
+    border-color: var(--color-frost);
+  }
+  51%,
+  67% {
+    border-color: var(--color-signal);
+  }
+  100% {
+    border-color: var(--color-frost);
+  }
+}
+
+/* The title's characters, assembled once the frame has opened — see
+   FirstAudit.tsx. The word wrapper is what keeps a run of inline-blocks from
+   breaking mid-word. */
+.word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.char {
+  display: inline-block;
+  opacity: 0;
+  will-change: auto;
+}
+
+.nodeTitle {
+  /* ABOVE THE FRAME. The frame is absolutely positioned, so it paints over
+     static content. The chars only escaped it while they still carried a
+     transform — once the wavefront settled one to `transform: none`, the
+     white frame covered it. "Carriers credit your account" (2026-09-28)
+     settled exactly and vanished, and under reduced motion every title did. */
+  position: relative;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+}
+
+/* ── the fork ─────────────────────────────────────────────────────────────
+   Two arms, deliberately unequal. The left continues for three more steps; the
+   right is a single card that ends. That asymmetry IS the message — one path
+   carries on, the other stops and costs nothing — and a symmetric fork would
+   have implied a 50/50 choice, the same mistake the denial section avoided. */
+/* ⚠️ THE FORK IS A ROW AT EVERY WIDTH since 2026-09-19. Stacked on a phone,
+   "You walk away" landed LAST — under "Carriers resolve", reading as a step
+   after the disputes rather than as the other side of "You decide". Side by
+   side it is the choice it is on desktop: two narrow arms, the walk-away card
+   level with "Sign a power of attorney". */
+.fork {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.arm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 34px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (max-width: 899px) {
+  .arm .node {
+    padding: 14px 14px;
+  }
+}
+
+/* THE SECOND DECISION, and styled exactly like the first.
+
+   It was smaller and quieter — a hairline instead of the signal ring — on the
+   reasoning that the choice it names happens after this section. That has it
+   backwards: committing to a rolling three-month term is the MORE consequential
+   of the two decisions, not the less. If the diamond means "a choice you make",
+   both choices get the diamond, at the same size and weight. Only the icon and
+   the label differ, which is where the difference actually is. */
+.outbound {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  text-align: center;
+  width: 190px;
+  height: 190px;
+  opacity: 0;
+}
+
+/* Left-aligned, on the arm that continues.
+
+   Centred, its outgoing line came down the container's middle and stopped in
+   whitespace while "How it works." sat left-aligned below — nothing for the eye
+   to read as an arrival, which is what made the connection unclear. An arrow
+   would not have fixed that: direction was never the ambiguity, and one
+   arrowhead among eight bare wires would only look inconsistent.
+
+   From here the tail can curve out to the container's left edge and the next
+   section can meet it there, directly above the heading's first letter. The
+   rejoin wire still crosses ~239px, the same span as the fork wire it mirrors,
+   and still needs the vertical room to be a curve rather than a flat squiggle. */
+@media (min-width: 900px) {
+  .outbound {
+    align-self: flex-start;
+    /* 56 → 20, onto the same rhythm as the rows above it. The extra distance
+       used to say "a second decision, not a seventh step", and that separation
+       now comes from the tail wire instead: it leaves "Carriers resolve",
+       sweeps to the container's left edge and arrives at the diamond from the
+       side, which no step-to-step connector in this flow does. The shape of
+       the approach carries the distinction, so the whitespace no longer has
+       to — and 16px of it was needed to make the chart fit one screen. */
+    margin-top: 20px;
+  }
+}
+
+.outboundText {
+  position: relative;
+  z-index: 1;
+  max-width: 120px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+}
+.run .outbound {
+  animation: labelIn 380ms var(--ease-out-soft) var(--d, 0ms) forwards;
+}
+
+/* IDENTICAL TO EVERY OTHER CARD, deliberately — no .stop styling remains.
+
+   It was transparent-and-dashed, then recessed mist, on the reasoning that a
+   dead end should look like one. Both were wrong for the same reason: the fork
+   already says this path stops, so the fill was saying it a second time — and
+   the second time it stops being structural honesty and starts being editorial.
+   On a page whose differentiator is "no obligation, you decide", drawing the
+   walk-away option as a lesser object has the design arguing against the copy.
+   Knowing the exit is there without penalty is what earns the trust to continue,
+   so it gets the same paper and the same lift as the path that goes on. */
+
+/* ── STEP 11: THE FLOW FITS 1440×900, AND THE RHYTHM IS WHAT PAYS FOR IT ────
+   Target viewport 1440×900, chosen on arithmetic rather than feel.
+
+   ⚠️ THE BUDGET IS 827px, NOT 900. The site header is `sticky top-0` and 73px
+   tall, so it occupies the top of the viewport permanently — anything in that
+   band is behind it, not visible. Measuring against the raw 900 is the easy
+   mistake here and it was made once during this step: it says gap 28 fits with
+   18px to spare, when in truth it overflows by 55.
+
+   Measured first-card-top to exit-diamond-bottom, both diamonds at full 190px:
+
+     gap 44 / mt 56   998px   over by 171   (before)
+     gap 28 / mt 36   882px   over by 55
+     gap 24 / mt 32   854px   over by 27
+     gap 22 / mt 28   838px   over by 11
+     gap 20 / mt 20   818px   FITS, 9px spare      <- shipped
+     gap 18 / mt 24   810px   FITS, 17px spare
+
+   20 rather than 18 because 18 starts to read as a list rather than a diagram
+   at a 60px card height, and 9px of headroom is real headroom — the figure is
+   whole numbers of CSS pixels, not subpixel text metrics.
+
+   THE DIAMONDS ARE NOT TOUCHED, which is the whole reason this is a gap change
+   and not a size change. "You decide" was made large on purpose, and it is
+   emphasised BY being the largest object in the section. Fitting the smaller
+   1280×720 laptop was measured too: it needs them cut to 130px, a 32%
+   reduction that trades the emphasis for the fit. Rejected deliberately — at
+   720 the section scrolls, and that is the accepted cost.
+
+   ⚠️ `.fork`'s gap is NOT part of this. At this breakpoint .fork is a ROW, so
+   its 64px is the horizontal space between the two arms — it sets how wide the
+   choice reads, not how tall the flow is. Changing it here would narrow the
+   fork and save nothing. Height comes from .grid and .arm, which are columns,
+   plus .outbound's top margin below. */
+@media (min-width: 900px) {
+  .grid {
+    gap: 20px;
+  }
+  .fork {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 64px;
+  }
+  .arm {
+    gap: 20px;
+    width: auto;
+    flex: 0 1 420px;
+  }
+  .node {
+    max-width: 420px;
+  }
+}
+
+/* ⛔ THE WHOLE-SCENE REVEAL IS GONE, 2026-09-16. `.run .node` faded and lifted
+   every card on one staggered timeline once the scene came into view.
+
+   It has been replaced by a per-step sequence that each card triggers for
+   itself as it arrives — frame draws, icon settles and lights, frame opens,
+   title assembles. The old version could not show ORDER, which is the thing
+   this section is for: eight cards arriving on delays look like one animation
+   with a stagger, not like six steps and a choice. */
+@keyframes labelIn {
+  to {
+    opacity: 1;
+  }
+}
+
+/* The connectors, borrowed from the "Multiple shops" figure: a 1px wire with
+   round caps that draws itself in from a dash offset. The pen-brush outline
+   this replaced was built for circling a word — at connector length it read as
+   heavy and slightly messy, where a wire reads as a diagram.
+
+   STEEL, NOT SIGNAL. The shops figure uses signal because it has three short
+   wires on a dark panel, where the accent is doing the pointing. Here there are
+   six, several of them long, and the blue turned the section into the loudest
+   thing on a page whose case rests on restraint. Steel lets the wires do their
+   job — join one card to the next — without competing with the cards. */
+/* ⚠️ THE WIRES ARE SIGNAL, NOT STEEL. The path between the steps is the one
+   permanently blue thing in this section, and everything else rests neutral —
+   which is what gives the travelling pulse a field to be seen against. Blue
+   wires AND blue boxes at rest would leave the pulse nothing to stand out
+   from. See the note on the pulse below. */
+.stroke {
+  fill: none;
+  stroke: var(--color-signal);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  /* the SVG is stretched to the scene box, so a plain stroke-width would be
+     scaled unevenly on the two axes — this keeps every wire exactly 1px */
+  vector-effect: non-scaling-stroke;
+}
+/* ⚠️ `.go`, NOT `.run`. `.run` is the scene's own IntersectionObserver, which
+   fires on a different rootMargin from the step chain — so the wires started
+   before the boxes did and the last line had drawn while half the steps were
+   still empty. `.go` is the chain's trigger, so both share one clock. */
+.go .stroke {
+  animation: drawWire var(--line-ms) ease-in-out var(--d, 0ms) forwards;
+}
+
+@keyframes drawWire {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Content over choreography: everything rests at its end state.
+
+   This block had lost its opacity and transform resets to an earlier scripted
+   cleanup, leaving `.node` with animation:none over a resting opacity of 0 —
+   so anyone browsing with reduced motion got an empty section. The reveal is
+   the only thing that should be optional here; the content never is. */
+@media (prefers-reduced-motion: reduce) {
+  .node,
+  .outbound {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .stroke {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  /* The last step rests lit, without the breath. */
+  .on.hold .frame::before,
+  .on.hold .frame::after {
+    animation: none !important;
+    opacity: 1 !important;
+    border-color: var(--color-signal) !important;
+  }
+}

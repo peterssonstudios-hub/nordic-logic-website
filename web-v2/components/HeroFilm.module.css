@@ -1,0 +1,54 @@
+.wrap {
+  position: relative;
+}
+
+/* Hidden until the film hands over (or straight away when it cannot run).
+   No-JS visitors get it through the <noscript> rule on .hero-live. */
+.live {
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+.liveOn {
+  opacity: 1;
+}
+
+/* Desktop: the film bleeds past the container so the invoice and the dispute
+   cards have room either side; the hero wrapper clips x, so nothing scrolls.
+   Its last frame is solved onto the dashboard's measured box. */
+.desk {
+  position: absolute;
+  z-index: 1;
+  /* starts 40px above the dashboard, i.e. in the gap under the buttons — never
+     over them; the camera keeps everything inside a box below that (HeroFilm) */
+  top: -40px;
+  left: 50%;
+  height: calc(100% + 40px); /* a canvas keeps its own height unless told; top + bottom is not enough */
+  width: 100vw;
+  max-width: 1800px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity 250ms ease 150ms;
+}
+
+/* Phone: in the flow, edge to edge (out of the container's gutters), its
+   height set by HeroFilm to the rest of the first screen. The camera works in
+   close shots, so things run off the sides; the top and bottom edges fade so
+   nothing is cut by a hard line under the buttons. */
+.mob {
+  display: block;
+  width: 100vw;
+  height: 460px;
+  margin-left: calc(50% - 50vw);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 30px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 30px), transparent 100%);
+}
+@media (min-width: 768px) {
+  .mob {
+    display: none;
+  }
+}
+
+.gone {
+  opacity: 0;
+}

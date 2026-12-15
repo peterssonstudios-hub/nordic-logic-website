@@ -1,0 +1,245 @@
+/* The small-box counterpart to the invoice sheets. Same idea at a smaller
+   scale: a fragment of a real record, and one bubble saying what is wrong with
+   it. Not an invoice — a couple of lines lifted out of one. */
+
+.wrap {
+  position: relative;
+  margin-top: 22px;
+  /* Measured in SmallFinding.tsx against the record's own last child, not a
+     flat guess — "duplicate" has three rows to "address"/"residential"'s two,
+     so a single fixed number was either too tight for it or too loose for the
+     other two. 26px is the fallback before that measurement lands. */
+  padding-bottom: var(--reserve, 26px);
+  /* the record and the bubble share one 3D space */
+  transform-style: preserve-3d;
+  /* ⚠️ THE SCALE LIVES HERE, ON THE preserve-3d ELEMENT ITSELF, and not on a
+     wrapper around it. A transform on an ANCESTOR of a preserve-3d group
+     flattens the group — the same family of silent failure globals.css records
+     for backdrop-filter, where computed style still reports preserve-3d and
+     nothing warns you. Composed onto this element, the 3D context is its own
+     and the scale simply applies to it.
+
+     Defaults to 1, so every existing use is untouched: only MoneyRows sets
+     --fig-scale, because a record drawn for a third of a bento row reads thin
+     when it is given a whole panel. */
+  transform: scale(var(--fig-scale, 1));
+}
+
+/* same device as the invoice sheets — see SpecimenInvoice.module.css for why
+   this is an opacity-driven pseudo-element and not an animated box-shadow */
+.record::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 8px 20px rgba(12, 17, 22, 0.07);
+  opacity: var(--ps, 0);
+  pointer-events: none;
+}
+
+/* Same surface as the invoice sheets — see SpecimenInvoice.module.css for why
+   the gradient border is safe on an opaque fill. */
+.record {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(var(--color-daylight), var(--color-daylight)) padding-box,
+    var(--glass-edge-line) border-box;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: var(--color-steel);
+}
+
+/* "SAMPLE DATA" at the SAME on-screen size and style as on the invoice
+   sheets (SpecimenInvoice .ref: 10px mono, 0.06em, steel), not the record's
+   own label style — Liam, 2026-09-28: it read as a second title. These
+   records are scaled up (--fig-scale 1.45) and the invoices down (0.92), so
+   the size is divided back out: 10px x invoice scale / this scale. */
+.sample {
+  font-family: var(--font-mono);
+  font-size: calc(10px * var(--ref-scale, 1) / var(--fig-scale, 1));
+  letter-spacing: 0.06em;
+  color: var(--color-steel);
+}
+
+.labels {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.term {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--color-slate);
+}
+.amt {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate);
+}
+.place {
+  font-size: 12.5px;
+  color: var(--color-slate);
+}
+
+/* the residential tag — the thing that is wrong, in the carrier's own words */
+.tag {
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: var(--color-ink);
+  border: 1px solid var(--color-frost);
+  border-radius: var(--radius-xs);
+  padding: 2px 6px;
+  background: var(--color-haze);
+}
+
+/* ── the late element ──
+   One piece of every record arrives after the rest: the duplicate line slides
+   out from behind its twin, the correction fee lands on the address, the
+   residential tag drops onto a business. The motion IS the finding in each
+   case, rather than decoration added to make the box move. */
+.late {
+  opacity: 0;
+}
+.run .late {
+  animation: land 520ms var(--ease-out-soft) var(--late-delay, 200ms) forwards;
+}
+
+/* The duplicate emerges from *under* the line above it, so one line turns out
+   to have been two. Done with a clipping slot rather than a negative z-index:
+   a child at z-index -1 paints behind its own parent's background, so the row
+   simply never appeared. */
+.slot {
+  overflow: hidden;
+}
+.slot > * {
+  transform: translateY(-100%);
+}
+.run .slot > * {
+  animation: emerge 620ms var(--ease-out-soft) var(--late-delay, 200ms) forwards;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes emerge {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* ── the bubble ──
+   Two layers, as on the invoice cards: the wrapper is positioned and carries the
+   hover repel and the resting depth; the bubble itself carries only its arrival.
+   One element cannot do both — a finished `forwards` animation pins the
+   transform and leaves the hover nothing to write to. */
+/* Anchored left rather than stretched between both edges. Stretching made the
+   bubble as wide as the record, which is what put it at a different size from
+   the ones on the invoice sheets — see the note in bubble.module.css. */
+.bubbleAt {
+  position: absolute;
+  left: 12px;
+  right: auto;
+  max-width: calc(100% - 24px);
+  bottom: 0;
+  transform-style: preserve-3d;
+}
+.bubble {
+  composes: bubble from "./bubble.module.css";
+}
+.wrap .bubble {
+  position: relative;
+}
+
+/* ── 3D, matching the invoice cards ─────────────────────────────────────────
+   Gated to a real pointer for the same reason: on a touchscreen there is
+   nothing to drive it, and the resting depth would only render the bubble
+   larger and softer for no payoff.
+
+   Each bubble starts in front on its own depth and spin — so no two of the
+   five boxes in this section move alike. */
+/* The record is the evidence, not a performance of it — full opacity from the
+   first frame, no entrance. This used to carry a `tumble` on `.run.wrap` and a
+   `recordIn` opacity fade on `.record`, matching the invoice sheets' "together,
+   not identical" gesture with the bubble. Cut for the same reason: see
+   SpecimenInvoice.module.css. `.late`/`.slot` below are NOT part of this cut —
+   that motion is the finding itself (the duplicate line, the correction fee,
+   the residential tag), not decoration on the document. */
+@media (hover: hover) and (pointer: fine) {
+  .run .bubbleAt {
+    transform: translate3d(
+      calc(var(--px, 0) * var(--rpx, -14px)),
+      calc(var(--py, 0) * var(--rpy, -12px)),
+      calc(var(--bz, 22px) + var(--pz, 0) * var(--rpz, 14px))
+    );
+    transition: transform var(--rdur, 280ms) cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* cut for the shared cursor, like the sheets — see SpecimenInvoice.module.css */
+  .tiltRecord {
+    transform: rotateX(calc(var(--py, 0) * 1.4deg)) rotateY(calc(var(--px, 0) * 1.1deg))
+      translate3d(calc(var(--px, 0) * -1.2px), calc(var(--py, 0) * -0.8px), calc(var(--pz, 0) * 4px));
+    transition: transform 150ms linear;
+  }
+  .run .bubble {
+    animation-name: arriveFront;
+  }
+}
+
+/* starts nearer the viewer than it lands, so it never crosses the record's
+   plane and the arrival stays one uninterrupted segment */
+@keyframes arriveFront {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--fx, 0), var(--fy, 0), var(--fz, 0)) rotateZ(var(--rz, 0deg));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateZ(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* .record no longer has an entrance to reset — it is always at opacity 1. */
+  .late,
+  .slot > *,
+  .run .bubble {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .run .bubbleAt,
+  .tiltRecord {
+    transform: none !important;
+    transition: none !important;
+  }
+}

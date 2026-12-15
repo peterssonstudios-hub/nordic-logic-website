@@ -1,0 +1,49 @@
+/* ═══ The manifest as one scrolling text — see ScrollManifest.tsx. The type is
+   SplitReveal's, unchanged: display face, paper on onyx, a ~38ch measure so
+   the wavefront stays legible as it crosses a line. ═══ */
+
+/* ONE paragraph element. It is also positioned, so it is every character's
+   offsetParent — charWavefront groups lines by offsetTop. */
+.text {
+  position: relative;
+  margin: 0 auto;
+  max-width: 38ch;
+  padding-block: clamp(96px, 16vh, 168px);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(26px, 4.6vw, 44px);
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  text-align: center;
+  color: var(--color-paper);
+}
+
+/* The four statements: runs of the one paragraph, each set as its own block
+   so each balances its own lines, exactly as the four paragraphs did. */
+.para {
+  display: block;
+  text-wrap: balance;
+}
+/* The space between them — enough that each reads as its own thought, close
+   enough that they read as one text. */
+.para + .para {
+  margin-top: clamp(48px, 9vh, 96px);
+}
+
+/* Words never break inside; characters can carry a transform. */
+.word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.char {
+  display: inline-block;
+  /* No transition: the script writes the exact value for this scroll
+     position every frame. */
+  will-change: auto;
+}
+
+/* Hidden only once the script has taken charge, so without it — or under
+   reduced motion — the text is simply there. */
+.armed .char {
+  opacity: 0;
+}

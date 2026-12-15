@@ -1,0 +1,99 @@
+/* The message bubble used by every finding in "Where the money hides".
+   One definition, composed into both the invoice boxes and the small record
+   boxes, so the section reads as one device at two scales rather than as two
+   things that happen to look similar. */
+
+.bubble {
+  position: absolute;
+  padding: 9px 12px;
+  border: 1px solid var(--color-frost);
+  /* ⚠️ THE SHAPE IS A CHAT BUBBLE, copied off the messaging app in Liam's
+     screenshot: a generously rounded body with ONE corner squared off and a
+     small tail hooking out of it.
+
+     16px, not --radius-lg's 8. At 8 these read as small cards; the reference
+     is nearly pill-rounded at this height, and the rounding is most of what
+     makes a box read as speech rather than as a label.
+
+     THE TAIL IS DRAWN, NOT MASKED, and that is the constraint that shaped it.
+     The usual two-pseudo-element trick cuts the flick's outer side with a
+     third element painted in the PAGE's colour — which needs a known
+     background. These bubbles sit over two: the paper card on three of the
+     rows, and the grey invoice sheet on the other two. So the tail is a filled
+     shape carrying the bubble's own fill and its border on the outer edges
+     only, which is correct over anything. */
+  border-radius: 16px;
+  border-bottom-left-radius: 3px;
+  /* ⚠️ ONE SIZE ACROSS ALL FIVE FIGURES. The invoice sheets sized their
+     bubbles to their content up to 90% of the sheet, and the small records
+     STRETCHED theirs to the full width of the record — so the same device
+     rendered at two widths and two measures depending on which card it was on.
+     Content width with one ceiling, everywhere. */
+  width: fit-content;
+  max-width: 26ch;
+  background: var(--color-paper);
+  box-shadow: 0 2px 10px rgba(12, 17, 22, 0.07);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-ink);
+  opacity: 0;
+}
+
+/* The flick. It grows DOWN-LEFT out of the squared corner and curves back, so
+   the bubble reads as pointing at whatever it sits beside.
+
+   Bottom and left are bordered; the top is not, because that edge is inside
+   the bubble and a line there would draw a seam across the join. Its 1px
+   overlap upward is what closes the gap left by the bubble's own border. */
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -7px;
+  width: 13px;
+  height: 8px;
+  background: var(--color-paper);
+  border-left: 1px solid var(--color-frost);
+  border-bottom: 1px solid var(--color-frost);
+  border-bottom-left-radius: 11px 8px;
+  pointer-events: none;
+}
+
+/* the money, wherever it is named */
+.figure {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-signal);
+}
+
+/* Reveals, then holds. It does not loop — a permanent loop in the corner of a
+   page pulls at the eye for as long as the reader is there. The whole section
+   re-arms when it leaves the screen instead, so coming back plays it again.
+   ⚠️ ONE DURATION AND ONE RHYTHM, 2026-09-16. Duration was set per figure
+   (520/560/600 on the records, and its own pair on each sheet) and the delays
+   were all different, so the same gesture ran at a different speed on every
+   card. The values are normalised in the two TSX files: every bubble now takes
+   SAY_DUR, and where a card has two they are SAY_GAP apart. The variables stay
+   because the second bubble still needs to follow the first. */
+.run .bubble {
+  animation: say var(--say-dur, 560ms) var(--ease-out-soft) var(--say-delay, 0ms) forwards;
+}
+
+@keyframes say {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -1,0 +1,10 @@
+/* The 3D stage. `perspective` lives here rather than on the card, so the
+   vanishing point sits on the artwork instead of on the middle of the box.
+
+   Must NOT take overflow: hidden — an element with a clipped overflow forces
+   its 3D children flat, which silently turns the whole effect into 2D. */
+.stage {
+  perspective: 900px;
+  perspective-origin: 50% 45%;
+  transform-style: preserve-3d;
+}

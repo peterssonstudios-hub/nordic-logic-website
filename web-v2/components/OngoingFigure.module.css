@@ -1,0 +1,409 @@
+/* Shared shell. The figure fills the card's 16:10 slot and centres its content,
+   so both figures keep the same optical weight in the stack. */
+.fig {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  container-type: inline-size;
+}
+@media (min-width: 900px) {
+  .fig {
+    padding: 32px;
+  }
+}
+
+.caption {
+  margin: 18px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-steel);
+  text-align: center;
+}
+
+/* ── access: a permission ledger ─────────────────────────────────────────── */
+
+.list {
+  width: 100%;
+  max-width: 340px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-frost);
+  opacity: 0;
+  transform: translateY(6px);
+}
+.row:last-of-type {
+  border-bottom: 0;
+}
+
+.carrier {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+.digits {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-steel);
+}
+
+/* The switch rests OFF for every row and only the granted ones travel — the
+   movement is the "granted" moment, so a row that starts on would have nothing
+   to say. */
+.toggle {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--color-frost);
+  transition: background 200ms var(--ease-out-soft);
+}
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-paper);
+  box-shadow: 0 1px 2px rgba(12, 17, 22, 0.28);
+}
+
+/* ── scan: two tracks over one span ──────────────────────────────────────── */
+
+/* ── SCAN: one rail, two published deadlines, one catch ─────────────────────
+   Replaces two 15-mark tracks and their verdicts — 44 elements in a 490×307
+   box, which was the density problem, not a styling one. This is 14.
+
+   THE SHORT WINDOW IS THE SUBJECT, and it is 8.3% of the rail because 15 is
+   8.3% of 180. That disproportion is the entire argument, so it is not
+   corrected: the block earns its presence with height and colour instead of
+   width. Widening it to something comfortable to label would be drawing a
+   different fact. */
+.scan {
+  width: 100%;
+  max-width: 420px;
+}
+
+.rail {
+  position: relative;
+  height: 30px;
+  opacity: 0;
+}
+
+/* The long window IS the rail: a charge stays disputable for the whole span,
+   so a separate block on top would draw the same fact twice. */
+.railLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: var(--radius-full);
+  background: var(--color-frost);
+}
+
+/* Tinted rather than filled solid: at 25px wide a solid signal block reads as a
+   found-marker, which is the one thing on this rail that already is one. */
+.short {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--color-signal) 18%, transparent);
+}
+
+/* The deadline itself. A hairline, full height of the block, so the window has
+   a visible closing edge rather than fading out. */
+.edge {
+  position: absolute;
+  top: 50%;
+  width: 1px;
+  height: 22px;
+  margin-top: -11px;
+  background: color-mix(in srgb, var(--color-signal) 55%, transparent);
+}
+
+/* The catch, on day one. Tallest and fully saturated — it is the only element
+   here that is us rather than the carrier. */
+.found {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 26px;
+  margin-top: -13px;
+  margin-left: -1.5px;
+  border-radius: var(--radius-full);
+  background: var(--color-signal);
+  opacity: 0;
+  transform: scaleY(0.4);
+  transform-origin: center;
+}
+
+.deadlines {
+  position: relative;
+  height: 32px;
+  margin-top: 8px;
+}
+
+.short15,
+.long180 {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  opacity: 0;
+}
+/* Left-aligned FROM the deadline it belongs to, so the label starts where the
+   window closes. */
+.short15 {
+  padding-left: 6px;
+}
+/* Right-aligned to the rail's end. Anchoring both from the left would have
+   these two collide at 375px, where the gap between them is narrowest. */
+.long180 {
+  right: 0;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.days {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--color-ink);
+}
+.what {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--color-steel);
+}
+
+/* ── motion ──────────────────────────────────────────────────────────────── */
+
+.run .row,
+.run .rail {
+  animation: rise 460ms var(--ease-out-soft) var(--d, 0ms) forwards;
+}
+.run .short15,
+.run .long180 {
+  animation: fade 360ms var(--ease-out-soft) var(--d, 0ms) forwards;
+}
+/* The catch arrives after the rail and its deadlines are settled — it is the
+   event happening ON the timeline, so it cannot precede the timeline. */
+.run .found {
+  animation: tick 260ms var(--ease-out-soft) var(--d, 0ms) forwards;
+}
+.run .toggleOn {
+  animation: grant 260ms var(--ease-out-soft) var(--d, 0ms) forwards;
+}
+.run .toggleOn .knob {
+  animation: slide 260ms var(--ease-out-soft) var(--d, 0ms) forwards;
+}
+
+@keyframes rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes tick {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes grant {
+  to {
+    background: var(--color-signal);
+  }
+}
+@keyframes slide {
+  to {
+    transform: translateX(14px);
+  }
+}
+
+/* Everything rests at its end state: these figures carry information, so
+   killing the motion must not kill the content. */
+@media (prefers-reduced-motion: reduce) {
+  /* Every element that starts at opacity 0 has to be named here. The scan
+     figure's classes changed wholesale in Step 14 and this list did not follow
+     — .track, .tick and .windowLabel no longer exist, which left .rail, .found,
+     .short15 and .long180 resting at opacity 0 and the whole figure invisible
+     to anyone who asks for reduced motion. It is silent: the figure simply is
+     not there, and nothing in the animated path ever reports a problem. */
+  .row,
+  .rail,
+  .found,
+  .short15,
+  .long180 {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .toggleOn {
+    animation: none !important;
+    background: var(--color-signal);
+  }
+  .toggleOn .knob {
+    animation: none !important;
+    transform: translateX(14px);
+  }
+}
+
+/* ── portal: the client's dashboard, cropped ─────────────────────────────────
+   A 16:10 slot a third of the content wide cannot hold the whole portal at a
+   readable size, so this is the chrome, one figure and the trend — the three
+   things that make it recognisable — and the box crops the rest. */
+.portal {
+  width: 100%;
+  max-width: 340px;
+  overflow: hidden;
+  border: 1px solid var(--color-frost);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  box-shadow: 0 1px 2px rgba(12, 17, 22, 0.04);
+}
+
+.portalBar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--color-frost);
+}
+.portalMark {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--color-signal);
+}
+.portalSearch {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--color-daylight);
+}
+.portalAvatar {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: var(--color-mist);
+}
+
+.portalBody {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+}
+.portalNav {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 7px;
+  border-right: 1px solid var(--color-frost);
+  background: var(--color-daylight);
+}
+.navItem {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--color-mist);
+}
+.navOn {
+  background: var(--color-steel);
+}
+
+.portalMain {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  padding: 10px 11px;
+}
+
+/* One open dispute: what was found, where it has got to, and on which parcel. */
+.dispute {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  align-items: baseline;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-frost);
+  opacity: 0;
+  transform: translateY(5px);
+}
+.dispute:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.disputeFinding {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--color-ink);
+}
+.disputeState {
+  justify-self: end;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--color-daylight);
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-slate);
+  white-space: nowrap;
+}
+.stateDone {
+  background: var(--color-haze);
+  color: var(--color-signal);
+}
+.disputeRef {
+  grid-column: 1 / -1;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.02em;
+  color: var(--color-steel);
+}
+
+.run .dispute {
+  animation: disputeIn 520ms var(--ease-out-soft) var(--d, 0ms) both;
+}
+
+
+@keyframes disputeIn {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dispute {
+    opacity: 1;
+    transform: none;
+  }
+  .run .dispute {
+    animation: none;
+  }
+}

@@ -1,0 +1,332 @@
+/* The hero calculator stage. See DESIGN.md §11.5 for the sequence. */
+
+/* The panel is gone as an object. It was a near-white card on a near-white
+   ground, separated by a hairline, wrapped around the one element on the page
+   that already has enormous contrast. Controls and stage now float
+   independently and the dark stage is allowed to be the hero. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ONE INSTRUMENT (see `framed` in the component). The tray is mist, recessed
+   and unshadowed — the same container "Where the money hides" uses for its
+   pills and stage, so the page already reads it as "these belong together".
+   Inside an xl surface both halves step down to the lg radius, the page's
+   nesting rule, and sit 8px apart instead of 24. */
+.framed {
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--radius-xl);
+  background: var(--color-mist);
+}
+.framed .top,
+.framed .stage {
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+/* THE CARD IS BACK. The reason was the slider track: as --color-frost it
+   measured 1.15:1 against the daylight ground and 1.21:1 against paper, so it
+   read as a hairline in open space and needed an edge around it to be found.
+
+   The track has since been darkened to --color-track (3.48:1 on paper), which
+   removes that dependency — the card now stays because a defined region around
+   a control is better than none, not because the control is invisible without
+   it.
+
+   It was removed earlier in the day because its 20/24px padding inset the
+   question and slider from the container edge, so neither lined up with the
+   hero title. That was a real problem and it is NOT what fixed the alignment —
+   the fix was the grid bug below. With that gone the two children share a left
+   edge inside the card, which is the alignment that was actually being asked
+   for. The card's own inset from the title is the deliberate cost.
+
+   NO BORDER. The frame separates this card from the page with the shadow alone
+   — `strokes: []`, with only a leftover `bottom: 1` side weight and nothing to
+   paint it. A frost hairline was doing the separating here instead, which reads
+   as a heavier, flatter object than the frame's.
+   The shadow is the frame's exactly: 0 1px 2px #0c1116 at 4%. */
+.top {
+  padding: 18px 20px;
+  background: var(--color-paper);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 1px 2px rgba(12, 17, 22, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (min-width: 768px) {
+  .top {
+    padding: 18px 24px;
+  }
+}
+
+/* ── the question ─────────────────────────────────────────────────────────
+   REPLACES BOTH the "Estimated recovery" eyebrow above this panel AND the
+   "Annual delivery spend" label inside it. Those said the same thing twice in
+   two registers, and neither asked the reader for anything. A question does
+   the labelling AND invites the interaction, so two elements become one.
+
+   "Estimated recovery" was not deleted — it moved down to the dark panel,
+   where it labels the figure it actually describes. */
+.question {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+
+/* The period switch. Both options visible at all times rather than a
+   click-to-cycle word: with two states, a control that hides its alternative
+   is a control most readers never discover. */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0 2px;
+  padding: 2px;
+  border-radius: var(--radius-full);
+  /* ⚠️ DARK, NOT FROST. On the blue calculator card a frost track read as a
+     lighter patch OF the card rather than as a control sitting on it, and the
+     slate label inside it was the least legible type in the hero.
+
+     --color-onyx rather than a new value: it is the same ground the three dark
+     chapters use, so the control belongs to the page's own palette instead of
+     introducing a third surface. */
+  background: var(--color-onyx);
+  vertical-align: baseline;
+}
+.seg button {
+  position: relative;
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+  padding: 3px 11px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  /* Onyx-text on onyx is the pairing the dark chapters already use for a
+     resting label; paper is reserved for the selected one below. */
+  color: var(--color-onyx-text);
+  background: transparent;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+/* Hit area, not visual size. The control lives inside a sentence, so a 44px
+   TALL button would break the line box. The pseudo-element extends the
+   touch target past the paint instead — the standard fix, and the only one
+   that satisfies the 44px minimum without deforming the paragraph. */
+.seg button::after {
+  content: "";
+  position: absolute;
+  inset: -11px -4px;
+}
+/* ⚠️ THE SELECTED PILL IS LIGHT, THE TRACK IS DARK. Liam's call 2026-09-17,
+   and it is the stronger contrast of the two: a paper pill on an onyx track
+   separates the chosen period from the unchosen one far harder than one dark
+   tone on another did. The unselected option reads as dark simply by being the
+   track showing through, which is what a segmented control should look like.
+
+   This is the original light pill restored — only the track around it changed. */
+.seg button[aria-pressed="true"] {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.seg button:hover:not([aria-pressed="true"]) {
+  color: var(--color-paper);
+}
+.seg button:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 2px;
+}
+
+/* FLEX, NOT GRID. As a grid this row resolved to THREE tracks —
+   "0px 885px 82px" — with the slider landing in track 2 and the value in
+   track 3, so a phantom 0px leading column plus the 16px gap pushed the slider
+   16px right of the question above it. That was the second half of the
+   misalignment, and it survived because a 0px track is invisible until you
+   read the computed template.
+
+   Two items in a row do not need a grid. Flex cannot manufacture a track. */
+.spendRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.spendVal {
+  flex: 0 0 auto;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  font-weight: 500;
+}
+.spendRow .slider {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+}
+@media (min-width: 620px) {
+  .spendRow {
+    grid-template-columns: auto 1fr auto;
+  }
+  .spendRow label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .spendRow .slider {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .spendVal {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  min-width: 140px;
+  height: 20px;
+}
+/* --color-track, not --color-frost. See the token's note in globals.css: frost
+   measured 1.21:1 here, under the 3:1 that WCAG 1.4.11 asks of a UI component
+   boundary. */
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--color-track);
+  border-radius: 2px;
+}
+.slider::-moz-range-track {
+  height: 4px;
+  background: var(--color-track);
+  border-radius: 2px;
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-signal);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(12, 17, 22, 0.28);
+  margin-top: -8px;
+}
+.slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-signal);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(12, 17, 22, 0.28);
+}
+
+/* ── the result, static ───────────────────────────────────────────────────
+   WAS AN ANIMATED STAGE: a drifting field of ~60 generated invoice cards at
+   62% scale, five of them lighting and converging on a centre card, on an 8.3s
+   sequence with a replay button. Removed 2026-09-13 — the hero carries the
+   offer and a calculator, and nothing performs.
+
+   The stage stays dark. It is the only dark surface above the fold, and it is
+   what gives the figure its weight against a near-white ground. What changed
+   is that it now holds a number instead of a film. */
+.stage {
+  position: relative;
+  background: var(--surface-dark);
+  border-radius: var(--radius-xl);
+  padding: 32px 20px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+@media (min-width: 768px) {
+  .stage {
+    padding: 44px 32px 48px;
+  }
+}
+
+.resultLbl {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-onyx-text);
+}
+
+/* The range is ONE figure. The en-dash carries the meaning, so it is set with
+   non-breaking spaces in the markup and must never wrap away from either side. */
+.resultFig {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variant-numeric: proportional-nums;
+  font-size: clamp(30px, 7.4vw, 52px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--color-paper);
+}
+
+/* The fee, stated plainly. The "you keep €X-€Y" range that was here came out
+   2026-09-13: the pricing section now renders the 65/35 split as a bar, so a
+   second computed range here was the same fact twice, and this panel reads
+   better with one subject. */
+.resultKeep {
+  margin: 14px 0 0;
+  max-width: 44ch;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--color-onyx-text);
+}
+.resultKeep b {
+  font-weight: 500;
+  color: var(--color-paper);
+}
+
+/* The disclaimer sits INSIDE the dark panel, with the figure it qualifies,
+   rather than under the CTAs — a calculator panel gets screenshotted out of
+   context, and that is exactly when a caveat parked elsewhere stops working.
+
+   ONYX-TEXT, NOT FEED-META. It was set in --color-feed-meta (#5c6874), which
+   measures 3.22:1 against the bottom of this gradient — under AA, and the
+   least legible thing in the panel. That is the wrong failure to have on the
+   one sentence that exists for legal reasons: a caveat nobody can read is not
+   a caveat. --color-onyx-text measures 6.24:1. It is the same value as the
+   "you keep" line above it ON PURPOSE — the qualification and the figure it
+   qualifies should not be at different volumes. */
+.resultNote {
+  margin: 18px 0 0;
+  max-width: 46ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-onyx-text);
+}
+
+/* The action sits under the number it follows from, centred rather than filling
+   a panel that no longer exists. */
+/* clears the 34px the bottom row breaks past the stage */
+/* No margin here. The panel's own 24px gap is the spacing on BOTH sides of the
+   stage; an extra 18px made it 24 above and 42 below. */
+.bottom {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+@media (min-width: 768px) {
+  .bottom {
+    padding: 18px 24px;
+  }
+}

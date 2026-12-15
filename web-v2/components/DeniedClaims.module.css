@@ -1,0 +1,312 @@
+/* ═══════════ When a carrier says no — four corners, one heading ═══════════
+
+   The one dark chapter between "Why Nordic Logic" and the closing CTA.
+
+   ⚠️ THE ORIGINAL REASON FOR THE DARK IS GONE, 2026-09-15. It was the glass:
+   --glass-tile-fill is #8b98a6 at 25%, which reads as frosted over onyx and as
+   a grey wash over daylight, so the treatment only existed on a dark ground.
+   There are no cards at all now, let alone glass ones, so that argument has
+   nothing left to stand on — this content would set on a light ground.
+
+   WHAT KEEPS IT DARK IS THE ADJACENCY RULE BELOW, which was always the other
+   half of the case and is now the whole of it. Worth knowing before anyone
+   reopens the question: this is no longer a section that CANNOT be light, it
+   is one that MUST NOT be, for rhythm rather than for technique.
+
+   Adjacency still holds — why(dark) → checks → how → ongoing → THIS → pricing →
+   about → faq → cta(dark). Never two dark chapters in a row. See DESIGN.md §16. */
+
+/* ── the expanding ground ───────────────────────────────────────────────────
+   The section opens at panel size and the dark field grows to fill the screen
+   around a composition that does not move. Only the ground changes.
+
+   THAT STILL MATTERS WITH THE CARDS GONE, and arguably more: four texts at the
+   corners of a frame need the frame to become the screen, or they are four
+   texts near the corners of a box. The expansion is what turns the second into
+   the first, and it is now the section's only moment.
+
+   The growth is a clip-path, not animated insets — clip-path composites, while
+   insets would relayout this element every scroll frame. The original reason
+   was sharper still (four backdrop-filters to re-resolve, the most expensive
+   thing on the page); those are gone with the glass, but the relayout argument
+   stands on its own. */
+.root {
+  position: relative;
+}
+
+.pinned {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.bleed {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--surface-dark);
+  /* clip-path is set per frame while scrubbing. Unclipped is the resting state,
+     which is also what phones and reduced-motion get. */
+}
+
+/* ⚠️ NO HORIZONTAL PADDING, and that is the whole point of this rule.
+
+   The four texts have to line up with the NAV — "Nordic Logic" on the left and
+   "Get my free audit" on the right. Both of those sit on Container's content
+   edge (max-width 1200, px-5 / md:px-6), and this box is inside the same
+   Container. Any padding here is padding the nav does not have, and the texts
+   land inboard of the logo by exactly that much: at 40px they were 64px from
+   the 1200 box against the logo's 24px, which is what Liam was seeing.
+
+   So the gutter is Container's, once, and this box only spaces vertically. */
+.panelBox {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 72px 0 48px;
+}
+@media (min-width: 900px) {
+  .panelBox {
+    /* Asymmetric on purpose: the sticky nav is 72px tall and overlays the top
+       of the pinned field, so the top pair needs its height cleared before it
+       has any breathing room of its own. */
+    padding: 104px 0 56px;
+  }
+}
+
+/* Scrubbing: the wrapper is tall and the stage sticks for the length of it. */
+.scrub .pinned {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+/* Only parked at zero when the scrubber is actually going to drive it —
+   otherwise a browser that never fires the handler leaves the section blank.
+
+   The TITLE is never parked. "When a carrier says no." is the one thing that
+   must be legible the moment the section arrives — it is what tells a reader
+   what they are about to be held in place for. Only its quiet half is revealed,
+   and that happens during the expansion, ahead of the cards. */
+.scrub .item {
+  opacity: 0;
+}
+
+.title {
+  text-align: center;
+  padding: 8px 0 4px;
+}
+
+/* One character of the heading. inline-block so it can carry a transform —
+   a plain inline box ignores translate.
+
+   HIDDEN ONLY UNDER .scrub, exactly like .item above: without the scrubber
+   there is nothing to drive the wavefront, and a character parked at zero by
+   the stylesheet would never be written back. The un-scrubbed section shows a
+   plain, fully legible heading.
+
+   No transition. The reveal is SCRUBBED — the script writes the exact value
+   for the current scroll position every frame, and a transition on top would
+   fight the scroll and lag behind the thumb. */
+/* The word is what keeps the line breaking in the right place — see
+   splitWords in charWavefront.ts. Without it a run of inline-block characters
+   breaks between any two of them and the heading wraps mid-word. */
+.word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.char {
+  display: inline-block;
+  will-change: auto;
+}
+.scrub .char {
+  opacity: 0;
+}
+
+/* The handover's second heading exists only while the scroll drives it. */
+.titleNext {
+  display: none !important;
+}
+.scrub .titleNext {
+  display: grid !important;
+}
+
+/* ── the four outcomes, at the corners ────────────────────────────────────
+
+   NO CARD. No fill, no border, no radius, no shadow, no figure — a term and
+   one sentence, placed. The layout is the visonstudios.com hero Liam sent:
+   four texts pinned to the corners of the frame with one large heading held
+   in the middle of them.
+
+   WHAT THAT COST, recorded because it was a deliberate trade and not an
+   oversight: position used to carry structure here. The three OUTCOMES ringed
+   the heading as peers and the ESCALATION was pushed further out and lower,
+   because it is not a fourth outcome — it is what happens when the first is
+   refused again. Four even corners cannot say that. Liam took the call on
+   2026-09-15 with the cost in front of him; the structure now survives only in
+   the reading order and in this note.
+
+   Gone with the scatter: the overlaps, the 74px of extra floor that kept an
+   overlap landing on padding rather than content, the glass, the shadow that
+   replaced the glass, and all four figures. In git at 39fca87 if wanted back. */
+
+.item {
+  position: relative;
+  z-index: 1;
+}
+
+/* The Why card's term and definition exactly — 26px display over 16px
+   onyx-text — because the brief was to present these like those titles. The
+   step down at 767px is Why's too. */
+.term {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--color-paper);
+}
+
+.line {
+  margin: 10px 0 0;
+  max-width: 34ch;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--color-onyx-text);
+  text-wrap: pretty;
+}
+
+/* ── the corners ──────────────────────────────────────────────────────────
+   TWO COLUMNS AND TWO ROWS AT EVERY WIDTH, with the heading absolutely centred
+   over them. Liam asked for the layout to survive onto tablet and phone, and
+   it could not in the previous shape: that was a THREE column grid with the
+   heading occupying the middle one, which needs a middle column to exist.
+   Below 900px there is no room for one, so the whole thing collapsed to a
+   stack and the section stopped being the reference layout at all.
+
+   Taking the heading out of the grid flow removes the dependency. Two columns
+   fit at 375px; a centred overlay costs no columns at all; and there is now
+   ONE layout rather than a desktop composition and a mobile fallback.
+
+   THE COST, and it is the reason this is not simply better: the heading and
+   the texts now share a plane, so nothing but measure keeps them apart. The
+   `max-width` on .item is load-bearing, not cosmetic — see below. */
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  /* The corners need a frame to sit in the corners OF. svh rather than vh: on
+     a phone, vh is the tallest the viewport ever gets, so the bottom pair sits
+     under the browser chrome until the address bar collapses. */
+  min-height: min(76svh, 640px);
+  gap: 32px 20px;
+}
+
+/* Centred over the grid rather than in it. pointer-events stay on — there is
+   nothing interactive underneath it to reach. */
+.title {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 0;
+}
+
+/* THE MEASURE IS WHAT KEEPS THE FOUR OFF THE HEADING. With the heading
+   overlaid, a long sentence in a 1fr column would run under it. 34ch at the
+   top end and a hard px cap below, because ch tracks the font size and the
+   font size stops shrinking before the column does. */
+.item {
+  position: relative;
+  z-index: 1;
+  max-width: min(34ch, 300px);
+}
+
+.c0 {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+.c1 {
+  grid-area: 1 / 2;
+  align-self: start;
+}
+.c2 {
+  grid-area: 2 / 1;
+  align-self: end;
+}
+.c3 {
+  grid-area: 2 / 2;
+  align-self: end;
+}
+
+/* The right-hand column reads outward from its own corner, as in the
+   reference. Left-aligning all four would leave these two with a ragged edge
+   facing the heading. justify-self pushes the BOX to the right edge; the
+   auto margin pushes the wrapped MEASURE with it, which is the part that gets
+   forgotten — without it the block sits right while its text still starts at
+   a left margin the reader cannot see. */
+.c1,
+.c3 {
+  justify-self: end;
+  text-align: right;
+}
+.c1 .line,
+.c3 .line {
+  margin-left: auto;
+}
+
+@media (min-width: 900px) {
+  .stage {
+    min-height: min(80svh, 720px);
+    gap: 40px 36px;
+  }
+  .item {
+    max-width: min(34ch, 330px);
+  }
+}
+
+/* Two columns still fit here; the type is what gives. The Why card's 21/15 is
+   for a full-width card, and these are half-width with a heading between them. */
+@media (max-width: 899px) {
+  .term {
+    font-size: clamp(17px, 4.6vw, 24px);
+  }
+  .line {
+    font-size: clamp(12.5px, 3.2vw, 15px);
+    margin-top: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: none;
+  }
+}
+
+/* ⛔ SUPERSEDED 2026-09-15 by the glass removal above, and left here rather
+   than deleted because the finding is the valuable part, not the rule.
+
+   A backdrop-filter of any kind needs a translucent surface to act through.
+   These cards are opaque now, so there is no backdrop to bend and the rule
+   below would do nothing even on an engine that honoured it. The declaration
+   is commented out rather than kept live so it cannot read as working CSS.
+
+   It stays because the map, the channel arithmetic and the measured browser
+   behaviour in DeniedClaims.tsx are reusable the moment a translucent surface
+   comes back — and because rediscovering that @supports passes while the
+   effect silently no-ops would cost someone another afternoon.
+
+@media (min-width: 900px) {
+  @supports (backdrop-filter: url("#nl-edge-refract")) {
+    .c2,
+    .c3 {
+      backdrop-filter: blur(var(--blur-glass)) url("#nl-edge-refract");
+      -webkit-backdrop-filter: blur(var(--blur-glass)) url("#nl-edge-refract");
+    }
+  }
+}
+*/

@@ -1,0 +1,302 @@
+/* ═══ What this costs — one recovery, in order. See RecoverySplit.tsx. The
+   slips borrow the invoice specimens' vocabulary — mono header, hairline, a
+   label and an amount — so the reader recognises a document here from "Where
+   the money hides". ═══ */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.example {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-steel);
+}
+
+/* The hero calculator's annual / monthly control, exactly: onyx track, the
+   chosen option a paper pill on it. A control the reader has already used
+   should look like the one they used. */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-full);
+  background: var(--color-onyx);
+}
+.seg button {
+  position: relative;
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+  padding: 5px 13px;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--color-onyx-text);
+  background: transparent;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+/* A 44px-tall hit area without a 44px-tall pill. */
+.seg button::after {
+  content: "";
+  position: absolute;
+  inset: -8px -2px;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.seg button:hover:not([aria-pressed="true"]) {
+  color: var(--color-paper);
+}
+.seg button:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 2px;
+}
+
+/* ── the sequence: credit -> wire -> invoice ────────────────────────────────
+   Left to right from 768px, top to bottom below it. The wire turns with the
+   layout; the pulse always travels the direction of reading. */
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--color-daylight);
+}
+@media (min-width: 768px) {
+  .flow {
+    grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+.slip {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  box-shadow:
+    0 1px 2px rgba(12, 17, 22, 0.04),
+    0 10px 24px -14px rgba(12, 17, 22, 0.18);
+}
+.slipHead {
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-frost);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-slate);
+}
+.slipRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+  color: var(--color-ink);
+}
+/* An amount never breaks — on a phone "+€1,000.00" split after the sign. */
+.slipRow span:last-child {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.plus {
+  color: var(--color-signal);
+}
+
+/* The wire is the words "only after", drawn — the first-audit connectors'
+   construction. Vertical in the stacked layout, horizontal beside. */
+.wire {
+  position: relative;
+  justify-self: start;
+  width: 1px;
+  height: 28px;
+  margin-left: 32px;
+  background: color-mix(in srgb, var(--color-slate) 40%, transparent);
+  transform-origin: top center;
+  --travel: translate(-50%, 21px);
+  --from: translate(-50%, 0);
+}
+@media (min-width: 768px) {
+  .wire {
+    justify-self: stretch;
+    width: auto;
+    height: 1px;
+    margin: 0 8px;
+    transform-origin: left center;
+    --travel: translate(40px, -50%);
+    --from: translate(0, -50%);
+  }
+}
+.pulse {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-signal);
+  transform: var(--travel);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-signal) 18%, transparent);
+}
+@media (max-width: 767px) {
+  .pulse {
+    left: 50%;
+  }
+}
+
+/* The bar, in euros. flex-grow shares out the space AFTER the gap, so each
+   segment loses its own share of it and the proportions stay exact. */
+.split {
+  display: flex;
+  gap: 4px;
+}
+.keep,
+.share {
+  display: flex;
+  align-items: center;
+  flex-basis: 0;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.keep {
+  background: var(--color-signal);
+  color: var(--color-paper);
+}
+.share {
+  justify-content: flex-end;
+  background: var(--color-frost);
+  color: var(--color-slate);
+}
+
+/* ── THE MOTION ─────────────────────────────────────────────────────────────
+   Plays once on arrival — looping is the "Why Nordic Logic" cards' signature.
+
+     credit      0 – 520ms    lands on the client's account
+     wire      560 – 1040     draws, the pulse riding its head
+     invoice  1040 – 1560     issued after
+     keep     1620 – 2220     the client's segment fills
+     share    2140 – 2500     ours, last and quietest
+
+   After a rate switch the credit is already there, so .switched starts the
+   same chain at the wire (every delay less 560ms). Hidden start states apply
+   only once armed, so without scripting the figure is simply finished. */
+.armed .example,
+.armed .credit,
+.armed .invoice {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.armed .wire {
+  transform: scale(0, 0);
+}
+.armed .pulse {
+  opacity: 0;
+  transform: var(--from);
+}
+.armed .keep,
+.armed .share {
+  clip-path: inset(0 100% 0 0 round 999px);
+}
+
+.run .example {
+  animation: rise 360ms var(--ease-out-soft) 0ms forwards;
+}
+.run .credit {
+  animation: rise 520ms var(--ease-out-soft) 0ms forwards;
+}
+.run .wire {
+  animation: draw 480ms ease-in-out 560ms forwards;
+}
+.run .pulse {
+  animation: ride 480ms ease-in-out 560ms forwards;
+}
+.run .invoice {
+  animation: rise 520ms var(--ease-out-soft) 1040ms forwards;
+}
+.run .keep {
+  animation: fill 600ms var(--ease-out-soft) 1620ms forwards;
+}
+.run .share {
+  animation: fill 360ms var(--ease-out-soft) 2140ms forwards;
+}
+.run.switched .wire,
+.run.switched .pulse {
+  animation-delay: 0ms;
+}
+.run.switched .invoice {
+  animation-delay: 480ms;
+}
+.run.switched .keep {
+  animation-delay: 1060ms;
+}
+.run.switched .share {
+  animation-delay: 1580ms;
+}
+
+@keyframes rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* scale(1, 0) -> scale(1) draws downward; the horizontal wire's origin is its
+   left edge, so the same keyframes draw it rightward from scale(0, 1). The
+   start is set per layout below. */
+@keyframes draw {
+  to {
+    transform: none;
+  }
+}
+@media (max-width: 767px) {
+  .armed .wire {
+    transform: scaleY(0);
+  }
+}
+@media (min-width: 768px) {
+  .armed .wire {
+    transform: scaleX(0);
+  }
+}
+@keyframes ride {
+  0% {
+    opacity: 1;
+    transform: var(--from);
+  }
+  100% {
+    opacity: 1;
+    transform: var(--travel);
+  }
+}
+@keyframes fill {
+  to {
+    clip-path: inset(0 0 0 0 round 999px);
+  }
+}

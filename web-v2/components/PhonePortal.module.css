@@ -1,0 +1,180 @@
+/* The phone portal — sizes from the approved 2026-10-04 sketch
+   (lib/scene3d/hero.ts, 358 × 408), styles from DashboardDemo's window and
+   cards, so the two read as the same product. Fluid up to 358px. */
+
+.portal {
+  width: 100%;
+  max-width: 358px;
+  margin: 0 auto;
+  border: 1px solid var(--color-frost);
+  border-radius: 20px;
+  background: var(--color-daylight);
+  /* the dashboard window's own lift */
+  box-shadow:
+    0 1px 2px rgba(12, 17, 22, 0.04),
+    0 40px 80px -40px rgba(12, 17, 22, 0.3);
+  overflow: hidden;
+  font-family: var(--font-body);
+  color: var(--color-ink);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 53px;
+  padding: 0 16px;
+  background: var(--color-onyx);
+}
+.mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--color-signal);
+  color: var(--color-paper);
+}
+.name {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--color-paper);
+}
+.sub {
+  display: block;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--color-onyx-text);
+}
+
+.body {
+  display: grid;
+  gap: 8px;
+  padding: 13px 14px 14px;
+}
+
+.card {
+  border: 1px solid var(--color-frost);
+  border-radius: 14px;
+  background: var(--color-paper);
+  padding: 14px 13px;
+}
+.total {
+  padding: 16px;
+}
+
+.label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-slate);
+}
+/* the KPI cards are half width: a step smaller and tighter, and free to wrap */
+.small {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  line-height: 1.35;
+}
+
+.caption {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--color-steel);
+}
+/* "Since your first audit" is the sketch's TY.caption, a step larger */
+.total .caption {
+  font-size: 12.5px;
+}
+
+.big,
+.value,
+.countValue {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+.big {
+  margin: 10px 0 2px;
+  font-size: 34px;
+  line-height: 40px;
+  letter-spacing: -0.03em;
+}
+/* 20px, or less on a very narrow phone: an amount cannot wrap, and at 20px
+   "$6,284.90" needs ~91px — what a half-width card has at a 320px screen,
+   with nothing to spare. 21% of the card's width keeps it inside below that
+   (a folded Galaxy Fold is 280px). The card is the container (.kpis .card). */
+.value {
+  margin: 8px 0 2px;
+  font-size: min(20px, 21cqi);
+  line-height: 26px;
+}
+
+.spark {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin-top: 12px;
+  overflow: visible;
+}
+.base {
+  stroke: var(--color-frost);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.line {
+  fill: none;
+  stroke: var(--color-signal);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.kpis .card {
+  container-type: inline-size;
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.count {
+  display: flex;
+  flex-direction: column;
+}
+.countValue {
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.split {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+  margin-top: 12px;
+}
+.split span {
+  flex-basis: 0;
+  border-radius: var(--radius-full);
+}
+.resolved {
+  background: var(--color-signal);
+}
+.open {
+  background: var(--color-haze);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-signal) 25%, transparent);
+}

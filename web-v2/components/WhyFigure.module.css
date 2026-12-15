@@ -1,0 +1,1002 @@
+/* Diagrams, not documents.
+   "Where the money hides" shows artefacts — numbers on paper you can point at.
+   These four are facts about an arrangement, with nothing to photograph, so the
+   register is schematic: line, bar and shape, drawn rather than depicted.
+
+   No bubbles here. The bubble is the other section's signature; keeping it
+   exclusive is what makes the two read as different sections.
+
+   THE TEST EACH FIGURE HAS TO PASS: does it show something the sentence cannot?
+
+   Layout is one full-width row per point — text left, figure right — rather
+   than the 2×2 grid this replaced. Two figures deliberately break their card:
+   the carrier tiles rise above it and the fee circle bleeds top and bottom, so
+   the row never has to hold them. Nothing in this section may take
+   `overflow: hidden`, or the bleed is lost.
+
+   Colours are the dark-surface set. Signal itself is only 2.75:1 on the card,
+   so the accent is --color-signal-lift where it carries text. Large filled
+   areas — the fee circle, a lit bar — use --color-signal, which is legible as
+   shape rather than as type. */
+
+/* ── the grid ─────────────────────────────────────────────────────────────
+
+   ── 2026-09-14: FOUR CARDS, REPLACING THE ALTERNATING RUN ─────────────────
+   Reference is bendingspoons.com's "Proprietary technologies": a grid of
+   near-square cards, each a term, one line, and an illustration that loops.
+
+   WHAT THIS REVERSES, AND WHY IT IS NOT A MISTAKE TO REVERSE IT. 0d4a577
+   removed the card surface, on the reasoning that `surface-dark-card` created
+   a row EDGE and the edge was what the carrier cluster deliberately broke out
+   of. That was correct for a list of open rows. It stops applying here: the
+   card is now the object, four of them, and a bleed across a card boundary
+   would only reintroduce the horizontal-overflow class of bug that removing
+   the edge had removed. The carrier figure is being rebuilt to use the frame
+   rather than escape it — the bleed is what is actually being given up, and it
+   is being given up on purpose.
+
+   EQUALITY IS THE POINT. The alternating layout gave three points a figure and
+   left the fourth as type, which ranked them whether or not it meant to. Four
+   cards of one size rank nothing. */
+.grid {
+  margin: 48px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+
+/* One lever for the card's proportion. The reference runs at about 1.02 — near
+   square — because its illustrations are radial and centred. Ours carry a term
+   and a line above the figure, so this is the number to move first if the cards
+   read as too tall once all four figures are built. */
+.card {
+  --card-aspect: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: var(--card-aspect);
+  padding: 28px;
+  border-radius: var(--radius-xl);
+  background: var(--surface-dark-card);
+  /* The card is a frame now, so nothing inside it may escape. This is the line
+     that makes the reversal above safe rather than a regression. */
+  overflow: hidden;
+}
+
+.cardCopy {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* The figure takes everything the caption does not, which is most of the card.
+   That ratio is the format's argument: the text can no longer explain the
+   point, so the picture has to. */
+.cardFig {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 767px) {
+  /* ONE COLUMN, and the aspect ratio comes off. A near-square card at 375px is
+     a 320px-tall box holding a caption and a small figure, which wastes the
+     one dimension a phone has least of. Height by content instead. */
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .card {
+    aspect-ratio: auto;
+    padding: 22px;
+  }
+  .cardFig {
+    min-height: 200px;
+  }
+}
+
+.term {
+  font-family: var(--font-display);
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--color-paper);
+}
+
+.def {
+  margin: 10px 0 0;
+  max-width: 38ch;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--color-onyx-text);
+}
+
+/* The figure never clips. 220px rather than 112px — and every figure below is
+   scaled to actually FILL it, because a taller box on its own just adds empty
+   space around an object built for a smaller one. */
+/* The figure fills whatever the card gives it. It used to be a fixed 220px
+   box beside a sentence; in a card it is the card minus the caption, and
+   pinning a height here is what left every figure floating in the middle of a
+   383px area on the first pass at this layout. */
+.fig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 767px) {
+  .term {
+    font-size: 21px;
+  }
+  .def {
+    font-size: 15px;
+  }
+}
+
+/* `--lift` has to be REGISTERED to be animatable. An unregistered custom
+   property is a plain token to the animation engine: it flips from one value
+   to the next at 50% instead of interpolating, so the wave would snap rather
+   than move. @property gives it a type and a starting value, which is what
+   makes it tween. */
+@property --lift {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* ── ONE MOTION PROFILE, SHARED BY ALL FOUR ───────────────────────────────
+   Taken from bendingspoons.com's Minerva card, measured off the live page at
+   80ms over six seconds, and applied here to every looping figure so the four
+   cards read as one system rather than four separate effects.
+
+     5s cycle, ease-in-out
+     0%, 16%   at rest        <- the dwell
+     51%, 67%  at full        <- the dwell again
+     100%      back to rest
+
+     IN PHASE. Nothing inside a figure is staggered against its siblings.
+     Minerva's four layers peak on the same frame and trough on the same frame;
+     staggering is what made this section's first attempt read as separate
+     events rather than one object.
+
+     DEPTH AND INTEREST COME FROM AMPLITUDE, NOT TIMING. Its layers travel
+     different distances — 9% to 16% of the viewBox, nearest furthest — and
+     that parallax is the whole depth cue. Every figure below varies amplitude
+     rather than delay.
+
+     THE DWELL IS THE POINT. ~800ms held at each extreme out of 5s. It is most
+     of why the reference reads as calm, and adding motion is what three
+     earlier attempts here got wrong.
+
+   ⚠️ ONE FIGURE TAKES NEITHER THE CURVE NOR THE PHASE RULE, AND MUST NOT.
+   The parcels in "No minimum" are a TRAVERSAL, not a breath, and the profile
+   above does not describe one:
+
+     LINEAR, not eased. Easing a traversal means slowing in the middle of the
+     lane, and a consignment that hesitates on its way through is the one thing
+     that figure must not say.
+
+     STAGGERED, not in phase. Four parcels moving together is one clump
+     crossing four times a minute; offset, it is a steady stream. Here the
+     stagger is the content — the lane is never empty — where in the other
+     three it was noise.
+
+   What it does share is the 5s cycle, so all four cards turn over together. */
+
+/* ═══════════════ THE FOUR FIGURES ═══════════════
+
+   DIMENSIONAL, NOT SCHEMATIC. This file used to state the register as "line,
+   bar and shape, drawn rather than depicted". Liam's call 2026-09-14: go
+   dimensional, like bendingspoons.com. Each figure now sits on a tilted plane
+   with real perspective; depth is carried by scale, overlap and shading.
+
+   ONE LOOP SHAPE, SHARED. ~5s of motion then a short rest at the resolved
+   state, measured off the reference (it returns to its start frame at ~4.9s
+   and holds ~400ms). Every keyframe set below finishes its movement near 88%
+   and holds to 100%, which is that rest.
+
+   `.run` is added by useInView on the first entry and never removed;
+   so nothing animates off screen.
+
+   NO NEW COLOURS. Paper and onyx-text for the solids, signal for the one thing
+   each figure is pointing at. */
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  /* The single source of depth for every figure. 900px matches TiltStage, so
+     the two 3D sections on this page agree about how deep the world is. */
+  perspective: 900px;
+}
+
+/* ── 1. three carriers, in depth ─────────────────────────────────────────── */
+
+.slabs {
+  position: relative;
+  /* SCALE PASS, measured. The first build filled 59% x 60% of a 473x396 stage
+     and the card read as mostly empty. Sizes below are set from the measured
+     content box against the stage, not by eye. */
+  width: 264px;
+  height: 182px;
+  transform-style: preserve-3d;
+  /* Laid back so the three solids read as stacked in depth rather than as
+     three rectangles in a column. */
+  transform: rotateX(58deg) rotateZ(-30deg);
+}
+
+.slab {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  /* The base height in the stack. The wave adds to this and returns to it, so
+     the resting arrangement is never disturbed. */
+  --lift: 0px;
+  transform: translateZ(calc((var(--n, 0) * 34px) + var(--lift)));
+  opacity: 0;
+}
+/* The only slab with anything beneath it to cast onto. */
+.slab:nth-child(1) .slabFace {
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
+}
+
+.slab:nth-child(1) { --n: 0; --amp: 13px; }
+.slab:nth-child(2) { --n: 1; --amp: 20px; }
+.slab:nth-child(3) { --n: 2; --amp: 29px; }
+
+.slabFace {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  /* CONTRAST. The first pass used paper at 9%/2% with a 34% border, which
+     measured correctly and was invisible: a foreshortened plane at 9% on a
+     dark card is nothing. Depth still comes from shading, but the shading has
+     to be visible before it can imply anything. */
+  border: 1px solid color-mix(in srgb, var(--color-onyx-text) 58%, transparent);
+
+  /* GLASS TRIED AND REMOVED, 2026-09-15. A real `backdrop-filter` at the
+     frame's 3px went on these faces and came straight off: it changed almost
+     nothing visible. The reason is worth keeping, because it is about when
+     glass is worth its cost at all — a backdrop blur only reads when there is
+     STRUCTURE behind it to distort, and behind these panes is the card's flat
+     gradient and another near-uniform pane. There was nothing for it to do.
+
+     It was never a rendering problem. Measured: the perspective survived, the
+     three slabs kept three distinct rendered sizes, and it was correctly
+     scoped to this card. It simply did not show, at the cost of a filter
+     re-rasterising every frame while the stack moves.
+
+     If glass is wanted on these figures later, the thing to change first is
+     what sits BEHIND the panes, not the blur. */
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-paper) 17%, transparent),
+    color-mix(in srgb, var(--color-paper) 6%, transparent)
+  );
+  /* NO SHADOW HERE. Every slab casting one meant three shadows stacking onto
+     the card behind them, which darkened the card itself rather than reading
+     as three objects above it — the shadow was landing on the background, not
+     under the cards. Only the BOTTOM slab casts now: it is the only one
+     resting on anything. The two above cast onto their neighbours, and at this
+     separation that reads as contact rather than as depth. */
+}
+
+.slabName {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  font-family: var(--font-mono);
+  /* The weight and halo that went with the glass came off with it — they were
+     compensating for a blurred backdrop that is no longer there, and on an
+     opaque face they were simply heavy. */
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--color-paper);
+  transition: none;
+}
+/* ⛔ THE NAMES NO LONGER CHANGE COLOUR, 2026-09-15 on Liam's call. They cycled
+   between signal-lift and paper on the breath's stops.
+
+   Two things were wrong with it beyond the look. It put the accent on a CARRIER
+   NAME — FEDEX, DHL, UPS — and the one rule §9 holds hardest on this page is
+   that we never style a carrier's identity in a way that implies a
+   relationship. And it made the reader's eye move to a label at the exact
+   moment the figure's own motion was happening somewhere else.
+
+   Where the accent went instead is below. */
+
+/* ── THE ACCENT, AND THE RULE IT NOW FOLLOWS IN BOTH FIGURES ──────────────
+   SIGNAL MARKS THE WAY THROUGH.
+
+   It already did, in the two figures that had it: the comparison's lit bar is
+   the route that costs less, and the branches in "Multiple shops" are the
+   paths value comes back along. Carriers and No minimum had no accent at all,
+   and stating the rule is what let them take one without inventing a new idea.
+
+   HERE that is the gap between the carriers. The stack parts on the breath and
+   the edges of the three planes catch the light as it opens — which is exactly
+   what "in depth" claims, and it is invisible while the stack is closed. The
+   accent is a consequence of the movement rather than a second effect running
+   over it, so it shares the breath's stops and its easing exactly.
+
+   Muted, not neon: three fully saturated outlines at once would turn a quiet
+   figure into a control panel. */
+.run .slabFace {
+  animation: edgeLit 5s ease-in-out 700ms infinite;
+}
+@keyframes edgeLit {
+  0%, 16% {
+    border-color: color-mix(in srgb, var(--color-onyx-text) 58%, transparent);
+  }
+  /* 66% was measured and invisible. These edges are 1px lines on a plane
+     foreshortened by rotateX(58deg) rotateZ(-30deg) — the border is the least
+     of the figure by area, so it has to be near-full strength to register at
+     all. Full signal-lift, and the restraint comes from the fact that it is
+     one hairline rather than from damping the colour. */
+  51%, 67% {
+    border-color: var(--color-signal-lift);
+  }
+  100% {
+    border-color: color-mix(in srgb, var(--color-onyx-text) 58%, transparent);
+  }
+}
+
+/* ── THE BREATH ────────────────────────────────────────────────────────────
+   Copied from bendingspoons.com's Minerva card, measured off the live page
+   rather than eyeballed. Three earlier attempts here were all wrong in the
+   same direction — too busy — and the measurements say why.
+
+   WHAT MINERVA ACTUALLY DOES, sampled at 80ms over six seconds:
+
+     every layer moves IN PHASE. All four tracks peak at the same frame and
+     trough at the same frame. It is not a travelling wave and never was —
+     staggering the slabs was the mistake behind "stuck between each card",
+     because a stagger makes three separate events where there should be one
+
+     DEPTH COMES FROM AMPLITUDE, NOT FROM TIMING. The four layers travel 62,
+     87, 95 and 110 units of a 685-unit viewBox — 9% to 16% — with the nearest
+     moving furthest. That parallax is the entire depth cue
+
+     PURE TRANSLATION. No scale, no rotation, and opacity never changes on a
+     single one of the 178 elements
+
+     IT DWELLS. ~800ms at each extreme, then ~1.8s of travel through the
+     middle with a hard ease-in-out. The dwell is about 16% of the cycle at
+     each end, and it is most of why the thing reads as calm rather than busy
+
+   So: one 5s breath, every slab together, each travelling a different
+   distance. The stack opens, holds, closes, holds.
+
+   WHAT IS KEPT THAT MINERVA DOES NOT HAVE: the opacity lift and the accent on
+   the carrier names, both asked for explicitly. They ride the SAME curve as
+   the movement rather than running on their own, so they read as one gesture —
+   the stack opening and brightening — instead of as a second animation. */
+.run .slab {
+  animation:
+    slabIn 620ms var(--ease-out-soft) var(--d, 0ms) forwards,
+    slabBreath 5s ease-in-out 700ms infinite;
+}
+
+@keyframes slabIn {
+  to { opacity: 1; }
+}
+
+/* The stops ARE the measured curve: hold, travel, hold, travel. `--amp` is set
+   per slab above, so one keyframe set gives three different distances — which
+   is the parallax, and the only thing creating depth in the movement. */
+@keyframes slabBreath {
+  0%, 16%   { --lift: 0px; opacity: 0.74; }
+  51%, 67%  { --lift: var(--amp, 20px); opacity: 1; }
+  100%      { --lift: 0px; opacity: 0.74; }
+}
+
+/* ── 2. carrier comparison ───────────────────────────────────────────────── */
+
+.tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--color-onyx-text);
+  opacity: 0;
+}
+
+.bars {
+  width: min(344px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 42px;
+  transform-style: preserve-3d;
+  /* ── DEPTH, BUT NOT THE SLABS' ANGLE ────────────────────────────────────
+     Copying rotateX(58deg) rotateZ(-30deg) from the carriers was tried and
+     reverted: at that rake the bars run diagonally and the carrier names skew
+     with them, and BAR LENGTH IS THE ENTIRE CONTENT of this card. The slabs
+     survive a steep view because they are stacked planes — a plane read at an
+     angle is still a plane. A measure read at an angle stops being comparable.
+
+     So the depth comes from the same PLACE as the slabs' — elevation, shading
+     and a cast shadow — at an angle that leaves the lengths readable. Same
+     world, same light, legible content. */
+  /* NO rotateZ. Any Z rotation runs the bars diagonally, and a diagonal
+     measure cannot be compared by eye — which is the one thing this card is
+     for. The lean alone gives the surface; the extrusion and the cast shadow
+     give the depth. */
+  transform: rotateX(34deg);
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  gap: 12px;
+  opacity: 0;
+}
+
+.barName {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--color-onyx-text);
+}
+
+.barTrack {
+  position: relative;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-onyx-text) 22%, transparent);
+}
+
+/* Extruded: a lit top edge and a shadow under it is what turns a rule into a
+   solid at this size, without drawing a second face. */
+.barSolid {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--w, 0%);
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-paper) 58%, transparent),
+    color-mix(in srgb, var(--color-paper) 30%, transparent)
+  );
+  /* Extruded rather than merely shaded: a front face standing off the track
+     is what makes these solids, and the cast shadow is what puts them ON
+     something. Same three ingredients as the slabs — elevation, a lit face, a
+     shadow underneath. */
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.5),
+    inset 0 -3px 0 color-mix(in srgb, black 30%, transparent);
+  /* ⚠️ WIDTH, NOT scaleX. A horizontal scale squashes the corner radius with
+     everything else: at scaleX(0.05) a 9px radius renders about half a pixel
+     wide, so the bar started and finished the cycle with visibly square ends
+     and only looked round in the middle. Animating width leaves the radius at
+     its own value the whole way, so the cap is the same half-circle at every
+     frame.
+
+     The cost is a layout pass per frame instead of a composite, and it is
+     affordable HERE for two specific reasons: these bars are absolutely
+     positioned, so nothing else in the figure reflows with them, and there are
+     three of them. It is not a licence to animate width elsewhere.
+
+     clip-path with `round` was the other candidate and was rejected: it clips
+     the drop shadow too, and the shadow under these bars is what puts them ON
+     the track rather than in it. */
+  width: 0;
+}
+.barLit {
+  background: linear-gradient(
+    180deg,
+    var(--color-signal),
+    color-mix(in srgb, var(--color-signal) 72%, black)
+  );
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 0 16px color-mix(in srgb, var(--color-signal) 45%, transparent);
+}
+
+.run .tag,
+.run .barRow {
+  animation: fadeIn 520ms var(--ease-out-soft) var(--d, 0ms) forwards;
+}
+.run .barSolid {
+  /* No per-bar stagger: the three measure together, and the DIFFERENT LENGTHS
+     are the amplitude variation the shared profile calls for. Staggering them
+     would also imply the carriers are measured one after another, which is not
+     what happens. */
+  animation: measure 5s ease-in-out 700ms infinite;
+}
+
+/* Measures, dwells, releases, dwells. It never re-ranks — see WhyFigure.tsx. */
+@keyframes measure {
+  0%, 16%   { width: 0; }
+  51%, 67%  { width: var(--w, 0%); }
+  100%      { width: 0; }
+}
+
+/* ── 3. one account, several shops ───────────────────────────────────────── */
+
+.tree {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 150px auto;
+  align-items: center;
+  /* NO COLUMN GAP BETWEEN THE WIRES AND THE SHOPS. A gap here is a gap the
+     wires cannot cross: they end at x=150, the SVG's own right edge, so any
+     grid gap leaves them hanging in space short of the boxes they are drawn
+     to reach. The hub keeps its breathing room with a margin instead. */
+  column-gap: 0;
+  row-gap: 0;
+  transform-style: preserve-3d;
+  /* Same reasoning as the bars above: the slabs' 58deg was tried here and
+     reverted, because it turned the hub and its branches into a diagonal
+     tangle and skewed every label. Depth from elevation and shadow, at an
+     angle that keeps the branch geometry legible. */
+  /* No rotateZ here either: it turned the hub and its three branches into a
+     diagonal tangle and skewed every label. */
+  transform: rotateX(30deg);
+}
+
+.hub {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--color-onyx-text) 60%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-paper) 20%, transparent),
+    color-mix(in srgb, var(--color-paper) 8%, transparent)
+  );
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--color-paper);
+  margin-right: 12px;
+  opacity: 0;
+}
+
+.branches {
+  width: 150px;
+  height: 210px;
+  overflow: visible;
+}
+
+/* ── THE STROKE SYSTEM — audited 2026-09-14, Step 9 ────────────────────────
+   ONE USER UNIT MUST EQUAL ONE PIXEL: the viewBox is 150×210 and the box is
+   150×210, so `stroke-width: 1` paints 1px. The old figure drifted here
+   exactly once — a rescale left a 30×81 viewBox on a 40×107 box and the
+   hairline the frame specifies at 1px painted at 1.33px. If you resize this,
+   change the viewBox with it. */
+.branch {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-signal) 70%, transparent);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.run .branch {
+  /* All three branches together — in phase, per the shared profile. The
+     sequence that still matters is OUT THEN BACK, and that is carried by the
+     two keyframe sets below being offset from each other, not by staggering
+     the three branches against one another. */
+  animation: reach 5s ease-in-out 700ms infinite;
+}
+/* Reaches, then dwells while the value comes back along it. */
+@keyframes reach {
+  0%, 8%   { stroke-dashoffset: 1; }
+  38%, 74% { stroke-dashoffset: 0; }
+  100%     { stroke-dashoffset: 1; }
+}
+
+/* Same height as the branches SVG, distributed rather than gapped. That is
+   what makes the three wire endpoints land exactly on the three shop centres:
+   210px tall, three 30px boxes, space-between => centres at 15 / 105 / 195,
+   which are the y values the paths use. Change one and change both. */
+.shopCol {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 210px;
+}
+
+.shop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+}
+
+.shopBox {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: var(--radius-xs);
+  border: 1px solid color-mix(in srgb, var(--color-onyx-text) 62%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-paper) 22%, transparent),
+    color-mix(in srgb, var(--color-paper) 8%, transparent)
+  );
+  box-shadow:
+    0 8px 16px rgba(0, 0, 0, 0.5),
+    inset 0 -3px 0 color-mix(in srgb, black 34%, transparent);
+}
+
+.shopTrack {
+  position: relative;
+  width: 96px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-onyx-text) 22%, transparent);
+}
+
+/* ⚠️ GROWS LEFT TO RIGHT, REVERSED 2026-09-15 ON LIAM'S CALL. It used to grow
+   from the shop end, right to left, and the argument for that is preserved
+   here because it was not a bad one: the bar is a RETURN, and a bar growing
+   outward from the hub could read as another payment leaving.
+
+   It lost on how it actually looked. Every other bar on the site fills left to
+   right — the comparison bars directly above it, the fee split in Pricing, the
+   term blocks in the timeline — so this one read as running backwards rather
+   than as meaning something by it. A convention that has to be explained in a
+   comment to be understood is not carrying the meaning it claims to.
+
+   Same width-not-scaleX fix as the comparison bars: see the note there. */
+.shopBar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-paper) 55%, transparent);
+}
+
+.run .hub,
+.run .shop {
+  animation: fadeIn 520ms var(--ease-out-soft) var(--d, 0ms) forwards;
+}
+.run .shopBar {
+  /* Offset from `reach` above rather than staggered per shop: the return
+     begins as the branches finish reaching, which is the out-then-back the
+     card describes. All three shops return together. */
+  animation: giveBack 5s ease-in-out 700ms infinite;
+}
+
+/* The same dwell profile, shifted later so the value comes back along a branch
+   that has already arrived. */
+@keyframes giveBack {
+  0%, 38%  { width: 0; }
+  68%, 82% { width: var(--w, 0%); }
+  100%     { width: 0; }
+}
+
+/* ── 4. no minimum ───────────────────────────────────────────────────────── */
+
+/* A GATE WITH NO BAR ON IT. The posts never gain a crossbar and nothing ever
+   slows between them. See WhyFigure.tsx for why this needed a loop: a still
+   can only draw a gate standing open, which reads as a gate; a loop can show
+   consignments repeatedly not being stopped, which is the claim. */
+.floor {
+  position: relative;
+  width: 340px;
+  height: 290px;
+  transform-style: preserve-3d;
+  /* 55deg rather than 62: at 62 a 240px floor flattened to 82px and the card
+     read as a thin strip in a large empty box. Less rake keeps the ground
+     readable AND keeps the consignments legible as solids on it. */
+  transform: rotateX(55deg);
+  /* The ground the consignments travel over. Fading at both ends is what makes
+     the run read as continuing beyond the card rather than starting and
+     stopping inside it — there is no first parcel and no last one. */
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-onyx-text) 20%, transparent) 22%,
+    color-mix(in srgb, var(--color-onyx-text) 20%, transparent) 78%,
+    transparent
+  );
+  border-radius: var(--radius-lg);
+}
+
+/* THE LANE. The same rule as the carriers' edges above — signal marks the way
+   through — and here the way through is the whole point: nothing is standing
+   in it.
+
+   ⚠️ IT RUNS ALONG THE DIRECTION OF TRAVEL, NEVER ACROSS IT. A line across
+   this floor is a barrier, and a barrier is the one thing this figure must not
+   draw; the file already refuses to let the parcels so much as EASE here, on
+   the grounds that slowing at the gate says the opposite of the claim. Along
+   the axis it is a road. Across it, it would be a gate arm.
+
+   It fades at both ends on the floor's own gradient stops, so the lane has no
+   beginning and no end either — there is no first parcel and no last one. */
+.floor::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-signal) 52%, transparent) 22%,
+    color-mix(in srgb, var(--color-signal) 52%, transparent) 78%,
+    transparent
+  );
+}
+
+/* ── THE PARCELS ───────────────────────────────────────────────────────────
+   Real boxes, not shapes. Each is three faces in the floor's 3D space: a top
+   lying in the floor plane, and a front and side standing up from it. The
+   first build drew a single flat rounded rect, which at this angle read as an
+   oddly cut frame rather than as anything solid.
+
+   FOUR DIFFERENT SIZES AND PROPORTIONS, set per parcel in the markup rather
+   than derived from one scale factor — a stack of the same box at four scales
+   reads as one object zooming, not as four consignments. The smallest passes
+   exactly like the largest, which is the sentence. */
+.load {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--w, 40px);
+  height: var(--h, 30px);
+  margin-top: calc(var(--h, 30px) / -2);
+  transform-style: preserve-3d;
+}
+
+/* ⚠️ THE FADE IS ON THE FACES, NOT ON THE BOX, AND THAT IS LOAD-BEARING.
+   `opacity` below 1 forces `transform-style: flat` on the element carrying it,
+   so animating opacity on `.load` silently collapsed its three faces into one
+   plane — the parcels rendered as flat plates with no sides and no amount of
+   face tuning would have fixed it. Same family as the rule globals.css records
+   for backdrop-filter on a preserve-3d element: a grouping property flattens
+   the group, and computed style still reports preserve-3d.
+
+   The mover keeps transform only. The leaves carry the fade. */
+.loadTop,
+.loadFront,
+.loadSide {
+  position: absolute;
+  border-radius: 2px;
+  opacity: 0;
+}
+.run .loadTop,
+.run .loadFront,
+.run .loadSide {
+  animation: passFade 5s linear var(--d, 0ms) infinite;
+}
+@keyframes passFade {
+  0%, 100% { opacity: 0; }
+  12%, 88% { opacity: 1; }
+}
+
+/* Lies flat in the floor plane, lifted by the box's own height. */
+.loadTop {
+  inset: 0;
+  transform: translateZ(var(--z, 24px));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-paper) 78%, transparent),
+    color-mix(in srgb, var(--color-paper) 52%, transparent)
+  );
+}
+
+/* Stands up from the near edge. Darker, because it faces away from the light
+   the top face is catching — that difference is the only thing making these
+   read as solid rather than as three stacked rectangles. */
+.loadFront {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--z, 24px);
+  /* -90, not +90. Rotating the other way folded this face DOWN through the
+     floor, where it is hidden — which is why the parcels rendered as flat
+     plates with no visible sides on the first build. */
+  transform-origin: bottom center;
+  transform: rotateX(-90deg);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-paper) 42%, transparent),
+    color-mix(in srgb, var(--color-paper) 22%, transparent)
+  );
+}
+
+/* The right-hand face. Darker again, so the three faces read as three
+   different angles to the same light. */
+.loadSide {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: var(--z, 24px);
+  transform-origin: center right;
+  transform: rotateY(90deg);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-paper) 30%, transparent),
+    color-mix(in srgb, var(--color-paper) 16%, transparent)
+  );
+}
+
+.run .load {
+  animation: passThrough 5s linear var(--d, 0ms) infinite;
+}
+
+/* Constant speed, on purpose. Any easing would read as slowing down at the
+   gate, which is the one thing this figure must not say. */
+@keyframes passThrough {
+  0%   { transform: translateX(-60px); }
+  100% { transform: translateX(372px); }
+}
+
+@keyframes fadeIn {
+  to { opacity: 1; }
+}
+
+/* ── motion ──────────────────────────────────────────────────────────────── */
+
+/* ── reduced motion ───────────────────────────────────────────────────────
+   EVERY ANIMATED CLASS HAS TO BE NAMED HERE, and this block had gone stale:
+   it still reset `.bar`, `.wire`, `.chip`, `.glyph` and `.account`, none of
+   which exist any more. The four new figures would have kept looping forever
+   for anyone who asked for reduced motion — and since these are the page's
+   only infinite animations, that is the worst possible thing to miss.
+
+   These figures rest on a COMPOSED STILL, not a blank: every solid is present,
+   the bars are measured, the branches are drawn, and the consignments are
+   spread along the floor as if caught mid-run. The only thing missing is the
+   movement. */
+@media (prefers-reduced-motion: reduce) {
+  .slab,
+  .slabName,
+  .tag,
+  .barRow,
+  .barSolid,
+  .branch,
+  .hub,
+  .shop,
+  .shopBar,
+  .load,
+  .loadTop,
+  .loadFront,
+  .loadSide,
+  .count {
+    animation: none !important;
+  }
+
+  .slab,
+  .tag,
+  .barRow,
+  .hub,
+  .shop,
+  .load,
+  .count {
+    opacity: 1 !important;
+  }
+
+  /* The FACES carry the fade, not the box — see the note on `.load`. They rest
+     at opacity 0, so leaving them out here made the parcels vanish completely
+     under reduced motion: four boxes present in the DOM, none of them drawn.
+     Every element that rests hidden has to be named in this block. */
+  .loadTop,
+  .loadFront,
+  .loadSide {
+    opacity: 1 !important;
+  }
+
+  /* Measured, not empty. Width now, since that is what animates. */
+  .barSolid,
+  .shopBar {
+    width: var(--w, 0%) !important;
+  }
+  .branch {
+    stroke-dashoffset: 0 !important;
+  }
+
+  /* The wave rests flat: every slab at its base height in the stack, none
+     lifted, none accented. A frozen mid-wave would read as one carrier singled
+     out for a reason the page never gives. */
+  .slab {
+    --lift: 0px !important;
+  }
+  /* The edges rest at their unlit colour: a frozen lit edge would single out a
+     carrier for a reason the page never gives, which is the same argument the
+     lift already makes directly above. */
+  .slabFace {
+    animation: none !important;
+    border-color: color-mix(in srgb, var(--color-onyx-text) 58%, transparent) !important;
+  }
+
+  /* Without their travel the four parcels would all sit on top of each other
+     at the left edge. --i already carries their order, so it places them along
+     the floor instead — two before the opening and two past it, which is the
+     still that says what the loop says. */
+  .load {
+    transform: translateX(calc(var(--i, 0) * 80px + 16px)) !important;
+  }
+}
+
+/* The counts the caption gave up. Mono so they read as data rather than as a
+   second sentence, and quiet enough not to compete with the three tiles that
+   are the figure's actual subject. */
+.count {
+  margin-top: 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--color-onyx-text);
+  opacity: 0;
+}
+.run .count {
+  /* fadeIn, NOT `rise`. This said `rise`, which is a keyframe that does not
+     exist in this file — CSS Modules scopes keyframe names per module, so the
+     reference resolved to nothing, the animation never ran, and the counts sat
+     at opacity 0 permanently. Silent: a bad keyframe name is not an error. */
+  animation: fadeIn 520ms var(--ease-out-soft) var(--d, 0ms) forwards;
+}
+
+/* ── mobile scale, LAST IN THE FILE ON PURPOSE ────────────────────────────
+   A media query adds NO specificity. These rules were first written beside the
+   type sizes near the top of this file, where the later base rules for .slabs,
+   .tree and .floor simply overrode them and every figure kept overflowing at
+   375 exactly as before — the measurements did not move by a single pixel.
+   Same-specificity conflicts are settled by source order, so an override of a
+   base rule has to come after it. */
+@media (max-width: 767px) {
+  /* ── EVERY FIGURE OVERFLOWED ITS CARD AT 375 ─────────────────────────────
+     Measured, content box against stage box: carriers +59px, compare +10,
+     shops +67, no-minimum +101. The card's `overflow: hidden` stopped it
+     reaching the document — there was never a horizontal scrollbar — so it
+     failed silently as figures clipped at the card edge and, on the carriers
+     card, ran underneath the caption.
+
+     SCALED, NOT RE-SIZED. Changing each figure's box would mean changing the
+     shops SVG viewBox too, and CSS cannot reach an attribute — that is exactly
+     the mismatch Step 9 was written to fix. A UNIFORM scale is a different
+     thing: the viewBox still equals its px box, the whole projection just gets
+     smaller, and a 1px stroke renders at 1px x scale predictably.
+
+     Scale is applied leftmost so it acts on the ROTATED result, not on the
+     box before rotation. Each value is the measured overflow plus margin. */
+  .slabs {
+    transform: scale(0.78) rotateX(58deg) rotateZ(-30deg);
+  }
+  .tree {
+    transform: scale(0.76) rotateX(20deg) rotateY(-12deg);
+  }
+  .floor {
+    transform: scale(0.7) rotateX(55deg);
+  }
+  /* Comparison only overflowed by 10px and is the one figure whose content is
+     a measure — scaling it would shrink the lengths the card exists to show,
+     so it gets a narrower track instead. */
+  .bars {
+    width: min(272px, 100%);
+    gap: 30px;
+  }
+}
+
+/* Off screen after it has played: the figures keep their finished state and
+   their loops stop costing frames. PAUSED, not cleared — removing `.run` is
+   what used to restart every animation from frame one, which is the reset
+   Liam asked to be rid of (2026-09-20). */
+.away,
+.away * {
+  animation-play-state: paused !important;
+}

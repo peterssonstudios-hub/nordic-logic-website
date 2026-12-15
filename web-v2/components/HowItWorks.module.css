@@ -1,0 +1,103 @@
+/* The process map.
+   One continuous pen stroke draws the whole section: a lead-in tail, a loop
+   around each step title, a connector to the next, and the last step circled
+   twice. The stroke is a filled outline rather than a stroked line, because SVG
+   cannot vary stroke width along a path — it is revealed by an animated mask,
+   so it still draws with scroll and still reverses. */
+
+.pinned {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+}
+
+.scene {
+  position: relative;
+  list-style: none;
+  padding: 0;
+}
+.map {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 96px 64px;
+  margin: 64px 0 0;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 66px;
+  /* The column is capped and centred at every width. The descent channel is
+     derived from the scene width, so letting the scene fill a tablet container
+     throws the stroke out to the far edge and back for every step, while the
+     text stays in a 300px column in the middle. */
+  max-width: 440px;
+  margin: 40px auto 0;
+}
+
+.ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.step {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+.stack .step {
+  max-width: 300px;
+}
+
+.title {
+  display: inline-block;
+  opacity: 0;
+}
+.desc {
+  opacity: 0;
+}
+
+/* stack mode plays once rather than scrubbing */
+.stack .reveal {
+  stroke-dashoffset: 1;
+}
+.stack.playing .reveal {
+  animation: draw 4200ms cubic-bezier(0.4, 0, 0.25, 1) forwards;
+}
+.stack.playing .title {
+  animation: fade 420ms var(--ease-out-soft) calc(var(--i) * 660ms + 260ms) forwards;
+}
+.stack.playing .desc {
+  /* the sentence follows its title rather than arriving with it */
+  animation: fade 460ms var(--ease-out-soft) calc(var(--i) * 660ms + 520ms) forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title,
+  .desc {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .reveal {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}

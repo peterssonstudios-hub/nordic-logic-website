@@ -1,0 +1,40 @@
+/* ═══ The hero's two buttons — see the note in sections.tsx ═══
+
+   Equal to each other and no wider than they need to be, side by side at
+   EVERY width (Liam, 2026-09-20, with notion.com's hero as the reference).
+   Two equal fr columns inside a box that shrinks to fit resolve to the wider
+   label's width, so "Get my free audit" takes the same room as "Book a free
+   meeting" without either being told a number. */
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+@media (min-width: 640px) {
+  .row {
+    width: fit-content;
+    gap: 12px;
+  }
+}
+
+/* ⚠️ THEY DO NOT STACK ON A PHONE, so they have to fit two-up in 335px — and
+   in 280px on the smallest ones still sold. The labels are nowrap by design
+   (Button, ui.tsx), so a column narrower than its text would push the page
+   sideways rather than wrap. The type and the side padding scale with the
+   viewport to keep that from happening. Descendant selector, not a utility:
+   two Tailwind padding classes of equal specificity are settled by stylesheet
+   order, not by the order they are written in. */
+@media (max-width: 639.98px) {
+  .row > * {
+    padding-inline: 14px;
+    /* Sized from the tightest case rather than from a round number: the pair
+       has to fit "Book a free meeting" twice, and the widest that fits is
+       ~157px of button in 335px of page. This reaches the full 15px by 393px
+       wide, holds ~13.9px on a 375px phone, and bottoms out at 11px, which is
+       what a 320px screen can take. */
+    font-size: clamp(11px, calc(5.4vw - 6.4px), 15px);
+  }
+}

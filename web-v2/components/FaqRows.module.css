@@ -1,0 +1,124 @@
+/* ═══ Common questions — see FaqRows.tsx ═══
+
+   ⚠️ THE CARD LIVES HERE NOW, 2026-09-19. It was imported from
+   MoneyRows.module.css so the two could not drift — and then "Where the money
+   hides" was redesigned into a pill list inside a tray, and the thing the FAQ
+   was matching stopped existing. These are the rules the FAQ was approved
+   with, moved rather than rewritten. */
+
+.rows {
+  margin-top: 36px;
+  border-top: 1px solid var(--color-frost);
+  --row-inset: 28px;
+}
+
+.row {
+  padding-inline: var(--row-inset);
+  border-bottom: 1px solid var(--color-frost);
+  border-radius: var(--radius-xl);
+  transition:
+    background-color 520ms var(--ease-out-soft),
+    box-shadow 520ms var(--ease-out-soft),
+    border-color 520ms var(--ease-out-soft);
+}
+/* The open answer is a paper card; the hairlines around it step aside so no
+   rule runs across its shoulders. */
+.open {
+  background: var(--color-paper);
+  border-bottom-color: transparent;
+  box-shadow: 0 1px 2px rgba(12, 17, 22, 0.04);
+}
+.row:has(+ .open) {
+  border-bottom-color: transparent;
+}
+.rows:has(> .row:first-child.open) {
+  border-top-color: transparent;
+}
+
+.head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.head:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.q {
+  flex: 1;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+@media (min-width: 768px) {
+  .q {
+    font-size: 19px;
+  }
+}
+
+/* HOVER GOES BOLD — Liam's call, 2026-09-19. Nothing can shift when it does:
+   the question is flex: 1, so its box is set by the row rather than by its
+   text, and the mark stays pinned to the far edge. Hover only exists with a
+   pointer, where the questions hold one line. */
+.head:hover .q,
+.head:focus-visible .q {
+  font-weight: 600;
+}
+
+.mark {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--color-slate);
+}
+
+/* Content-height disclosure on the same 520ms curve as the money panels.
+   visibility follows the collapse, as there, so a closed answer leaves the
+   accessibility tree. */
+.panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 520ms var(--ease-out-soft),
+    visibility 0s linear 520ms;
+}
+.panel[data-open] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows 520ms var(--ease-out-soft),
+    visibility 0s linear 0s;
+}
+.panelInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.answer {
+  margin: 0;
+  padding-bottom: 24px;
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-slate);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    transition: none;
+  }
+}

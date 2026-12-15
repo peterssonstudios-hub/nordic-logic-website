@@ -1,0 +1,30 @@
+/* The 3D layer fills the card behind its copy (the copy sits above on z). */
+.host {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* "34 error types · 84 checks" under the vans: the counts the caption gave up,
+   still from CHECK_TYPES / CHECK_TOTAL. */
+.overlay {
+  position: absolute;
+  z-index: 2;
+  left: 28px;
+  bottom: 24px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgba(15, 21, 27, 0.8);
+  color: var(--color-onyx-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+}

@@ -1,0 +1,302 @@
+/* ═══ What this costs — the term as two connected cards. See TermCards.tsx
+   for the content and where each line comes from. ═══ */
+
+.row {
+  --step: 1540ms; /* one card: rise, then its illustration */
+  --wire: 440ms; /* the line into the next card */
+  --gap: 40px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 900px) {
+  .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap);
+  }
+}
+
+/* The grid item. It carries the clock (--at) and positions the wire; the card
+   inside it is what rises. */
+.cell {
+  position: relative;
+  display: flex;
+  --at: calc(var(--i) * var(--step));
+}
+
+/* Paper and lifted, top-level on the page, so the xl radius — the pricing
+   card's own treatment directly above. */
+.card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border-radius: var(--radius-xl);
+  background: var(--color-paper);
+  box-shadow: 0 1px 2px rgba(12, 17, 22, 0.04);
+}
+
+/* The illustration sits in the same daylight panel as the pricing example's
+   sequence, so the two figures in this section share one surface. */
+.fig {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 150px;
+  margin-bottom: 22px;
+  padding: 0 22px;
+  border-radius: var(--radius-lg);
+  background: var(--color-daylight);
+}
+
+.when {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-slate);
+}
+.what {
+  margin: 8px 0 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+}
+.line {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-slate);
+}
+
+/* The one link on the cards — to the service the rolling term pays for. */
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-signal);
+  text-decoration: none;
+}
+.more span {
+  transition: transform 180ms var(--ease-out-soft);
+}
+.more:hover span,
+.more:focus-visible span {
+  transform: translateX(3px);
+}
+.more:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* ── the wires between cards ──────────────────────────────────────────────
+   In the gap, level with the illustrations' centre line; down the gap when
+   the cards stack. The first-audit connectors' 1px construction. */
+.wire {
+  position: absolute;
+  background: color-mix(in srgb, var(--color-slate) 40%, transparent);
+  left: 50%;
+  top: -32px;
+  width: 1px;
+  height: 32px;
+  transform-origin: top center;
+  --from: translate(-50%, 0);
+  --to: translate(-50%, 25px);
+}
+@media (min-width: 900px) {
+  .wire {
+    left: calc(var(--gap) * -1);
+    top: calc(24px + 75px);
+    width: var(--gap);
+    height: 1px;
+    transform-origin: left center;
+    --from: translate(0, -50%);
+    --to: translate(calc(var(--gap) - 7px), -50%);
+  }
+}
+.pulse {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-signal);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-signal) 18%, transparent);
+  transform: var(--to);
+  opacity: 0;
+}
+@media (max-width: 899px) {
+  .pulse {
+    left: 50%;
+  }
+}
+
+/* ── 1. the audit: a receipt that owes nothing ───────────────────────────── */
+.receipt {
+  width: min(100%, 220px);
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  box-shadow:
+    0 1px 2px rgba(12, 17, 22, 0.04),
+    0 10px 24px -14px rgba(12, 17, 22, 0.18);
+}
+.receiptRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--color-slate);
+}
+.zero {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+
+/* ── 2. the term: blocks broken at each renewal ─────────────────────────── */
+.blocks {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 22px;
+}
+.blocks i {
+  flex: 1 1 0;
+  height: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--color-signal);
+}
+/* The last term does not end, it stops being drawn — the sequence continues
+   only while the client keeps choosing it. */
+.blocks i:last-child {
+  -webkit-mask-image: linear-gradient(to right, #000 38%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 38%, transparent 100%);
+}
+.blocks b {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--color-signal);
+  border-radius: var(--radius-full);
+  background: var(--color-paper);
+}
+
+/* ── THE MOTION ─────────────────────────────────────────────────────────────
+   One clock. Card i starts at i x --step; the wire into it draws in the
+   --wire before that, pulse riding its head. Inside a card the illustration
+   plays after the card has risen. Hidden start states only once armed. */
+.armed .card {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.armed .wire {
+  transform: scale(0, 0);
+}
+@media (max-width: 899px) {
+  .armed .wire {
+    transform: scaleY(0);
+  }
+}
+@media (min-width: 900px) {
+  .armed .wire {
+    transform: scaleX(0);
+  }
+}
+.armed .zero {
+  opacity: 0;
+  transform: scale(1.25);
+}
+.armed .blocks i {
+  clip-path: inset(0 100% 0 0);
+}
+
+.run .card {
+  animation: rise 520ms var(--ease-out-soft) var(--at) forwards;
+}
+.run .wire {
+  animation: draw var(--wire) ease-in-out calc(var(--at) - var(--wire)) forwards;
+}
+.run .pulse {
+  animation: ride var(--wire) ease-in-out calc(var(--at) - var(--wire)) forwards;
+}
+/* 1 — the amount lands, like a stamp. */
+.run .zero {
+  animation: stamp 420ms var(--ease-out-soft) calc(var(--at) + 520ms) forwards;
+}
+/* 2 — each month fills, and each renewal lights as the fill passes it. */
+.run .blocks i {
+  animation: fill 380ms var(--ease-out-soft) calc(var(--at) + 460ms + var(--b) * 360ms) forwards;
+}
+.run .blocks b {
+  animation: ring 620ms ease-in-out calc(var(--at) + 700ms + var(--b) * 360ms) both;
+}
+
+@keyframes rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes draw {
+  to {
+    transform: none;
+  }
+}
+@keyframes ride {
+  0% {
+    opacity: 1;
+    transform: var(--from);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: var(--to);
+  }
+}
+@keyframes stamp {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fill {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* The window pulse's stops — rest, full across 51-67%, released. */
+@keyframes ring {
+  0%,
+  16% {
+    background: var(--color-paper);
+    box-shadow: 0 0 0 0 transparent;
+  }
+  51%,
+  67% {
+    background: var(--color-signal);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-signal) 18%, transparent);
+  }
+  100% {
+    background: var(--color-paper);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}

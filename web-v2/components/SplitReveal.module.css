@@ -1,0 +1,228 @@
+/* Sequential paragraph reveal. One paragraph on screen at a time, centred;
+   scroll assembles each one, holds it, then carries it up and out while the
+   next assembles below.
+
+   THE TWO HALVES ARE DIFFERENT ON PURPOSE. In, per character: blur, opacity
+   and a short X shift swept by a wavefront, with each line rising as the sweep
+   reaches it. Out, as one unit: the whole paragraph fades, blurs and travels
+   upward as a single object. A thought arrives in pieces and leaves whole —
+   taking it apart again to remove it would undo the assembly the entrance just
+   performed. See SplitReveal.tsx. */
+
+/* ── the pin ──────────────────────────────────────────────────────────────
+   The outer element carries the scroll distance; the inner one sticks to the
+   top and holds still while that distance passes underneath.
+
+   100svh, not 100vh: on mobile the browser chrome collapses as you scroll and
+   a vh-sized pin changes height mid-sequence, which moves the very thing the
+   progress is measured against. */
+.pin {
+  /* The pacing lives here and SplitReveal.tsx reads it, so the pin's height
+     and the progress curve are the same two numbers by construction.
+     --start: where the sequence begins, as a fraction of the viewport,
+              measured as this element's top. 0.6 = while still arriving.
+     --scrub: how long it stays pinned after covering the screen.
+
+     --scrub WENT FROM 0.5 TO 1.5 when this became four sequential paragraphs
+     instead of one continuous sweep. Four statements each need room to arrive,
+     hold and leave; at 0.5 they would trip over each other. Total section cost
+     is about two and a half screens of scrolling. Retuning the pace is this
+     one line — the script divides by (start + scrub) and the height is built
+     from --scrub, so they cannot disagree. */
+  --start: 0.6;
+  /* 1.8, RAISED FROM 1.5 when the first paragraph was pushed later. Delaying
+     the opening reveal costs the other three their room unless the run gets
+     longer: at 1.5 the same delay would have compressed every handover by
+     about a quarter. The section is now a little under three screens rather
+     than two and a half, which is what holding the first reveal back is worth
+     paying. */
+  --scrub: 1.8;
+  height: calc(100svh + (var(--scrub) * 100svh));
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+}
+
+/* ── the deck ─────────────────────────────────────────────────────────────
+   EVERY PARAGRAPH IN THE SAME GRID CELL. That is what makes them replace each
+   other in place rather than stack down the page.
+
+   Grid rather than absolute positioning, deliberately: centring an absolutely
+   positioned block needs `transform: translateY(-50%)`, and transform is the
+   one property the script is animating. The two would fight, and the fix would
+   be a second wrapper per paragraph. A shared grid cell centres without
+   touching transform at all. */
+.deck {
+  display: grid;
+}
+
+/* MEASURE. ~38ch keeps a long paragraph to a readable number of lines at
+   display size; a narrower measure produced a cramped column down the left.
+
+   `width: fit-content` with `margin-inline: auto` is what centres a SHORT
+   paragraph properly. Without it every block would be 38ch wide and a
+   three-word line would sit left-of-centre inside an invisible box while the
+   long ones filled it — the short beats would look misaligned rather than
+   centred. */
+.para {
+  grid-area: 1 / 1;
+  align-self: center;
+  margin: 0;
+  width: fit-content;
+  max-width: 38ch;
+  margin-inline: auto;
+  text-wrap: pretty;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(26px, 4.6vw, 44px);
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  color: var(--color-paper);
+}
+
+/* Words wrap; characters never do. Each word is its own inline-block so a line
+   break can only land in the spaces BETWEEN words — without this the character
+   spans are individually wrappable and words split down the middle. */
+.word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.char {
+  display: inline-block;
+  /* No transition. The reveal is SCRUBBED — the script writes the exact value
+     for the current scroll position every frame, and a transition on top would
+     fight the scroll and lag behind the thumb. */
+  will-change: auto;
+}
+
+/* ── the progress indicator ───────────────────────────────────────────────
+   Four statements is a long pin to sit through with no sense of how much is
+   left. It reads the same progress value the paragraphs do.
+
+   PAPER, NOT SIGNAL. This section is the one place on the page that is purely
+   paper on onyx, with no accent at all, and a blue bar would be the only
+   coloured object in it — a lot of emphasis for a wayfinding device. Signal
+   also already carries a specific meaning two sections later ("this is where
+   you choose"), and spending it here on "how far through are you" would give
+   one colour two jobs. */
+/* Full-bleed wrapper; the Container inside it supplies the gutters. Nothing
+   here is ever animated — the fills are what move, so this and the script's
+   transforms never meet. */
+.progressWrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(24px, 6vh, 56px);
+}
+
+.progress {
+  display: flex;
+  /* The gaps are what make this read as four things rather than one thing with
+     marks on it. Wide enough to separate, narrow enough that the four still
+     scan as a single measure — and they scale with the track now that it is
+     full width. */
+  gap: 14px;
+}
+
+/* Equal segments, whatever the paragraph lengths are. The bar reports how many
+   statements there are and which one you are on — not how many words each got,
+   which is not a thing a reader needs measured. */
+.seg {
+  flex: 1 1 0;
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-paper) 14%, transparent);
+  overflow: hidden;
+}
+
+.segFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--color-paper) 70%, transparent);
+  /* scaleX rather than width: a transform does not lay out, and this runs on
+     every scroll frame. */
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* ── the armed start state ────────────────────────────────────────────────
+   THE RESOLVED STATE IS THE DEFAULT, and that is the no-JS fallback: with the
+   script never running, every paragraph is simply readable text. Only html.js
+   — set by the blocking inline script in layout.tsx before first paint — opts
+   into the hidden start, so there is no frame in which text is painted and
+   then blanked.
+
+   ⚠️ WITHOUT JS ALL FOUR SHARE ONE GRID CELL AND WOULD PILE UP. So the no-JS
+   and reduced-motion states BOTH have to un-stack the deck, not just resolve
+   the opacity — see the reduced-motion block below, and the `html:not(.js)`
+   rules here.
+
+   TWO LAYERS, because the two halves of the effect live on different elements.
+   The BLOCK starts invisible: it is what the exit animates, and it is also how
+   a paragraph outside its own window is hidden without touching its hundreds of
+   characters. The CHARACTERS start hidden-and-displaced: that is the entrance,
+   and their start state has to match the script's first painted frame exactly
+   or there is a flash of text at its resting position. */
+:global(.js) .armed .para {
+  opacity: 0;
+}
+:global(.js) .armed .char {
+  opacity: 0;
+  filter: blur(20px);
+  /* em, so the travel tracks the type size rather than being a fixed distance
+     that reads as a nudge at 44px and a lurch at 26px. */
+  transform: translate(0.32em, 1.1em);
+}
+
+:global(html:not(.js)) .deck {
+  display: block;
+}
+:global(html:not(.js)) .para + .para {
+  margin-top: 0.9em;
+}
+
+/* ── reduced motion ───────────────────────────────────────────────────────
+   UNPINS AND UN-STACKS. With the sequence resolved, a pin would hold a static
+   screen for two and a half screens of scrolling and do nothing at all, which
+   is worse than the animation it stands in for.
+
+   Un-stacking is the part that is easy to forget and impossible to miss once
+   it happens: the deck is a single grid cell, so four resolved paragraphs
+   would render on top of one another as an unreadable pile. Resolving opacity
+   alone is not enough here. */
+@media (prefers-reduced-motion: reduce) {
+  .pin {
+    height: auto;
+  }
+  .sticky {
+    position: static;
+    height: auto;
+  }
+  .deck {
+    display: block;
+  }
+  .para + .para {
+    margin-top: 0.9em;
+  }
+  /* Nothing to indicate progress through — the whole section is one static
+     block of text. */
+  .progress {
+    display: none;
+  }
+  /* Both layers, or the paragraph stays invisible while its characters are
+     perfectly resolved inside it. */
+  :global(.js) .armed .para,
+  :global(.js) .armed .char {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}

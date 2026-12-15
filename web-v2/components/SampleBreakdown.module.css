@@ -1,0 +1,225 @@
+/* ═══ The hero's sample audit — see SampleBreakdown.tsx. A document, so it
+   takes the invoice specimens' vocabulary: paper, a lift, a mono header and
+   hairlines. Blue marks only what is the client's money — the findings. ═══ */
+
+.report {
+  margin: 0;
+  padding: 22px 22px 18px;
+  border-radius: var(--radius-xl);
+  background: var(--color-paper);
+  box-shadow:
+    0 1px 2px rgba(12, 17, 22, 0.04),
+    0 24px 48px -24px rgba(12, 17, 22, 0.22);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-frost);
+}
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+/* ── the feed ─────────────────────────────────────────────────────────────
+   A fixed window the lines rise through, dissolving at both edges into the
+   card's own paper so lines arrive and leave rather than being cut. */
+.window {
+  position: relative;
+  height: 300px;
+  /* 10px of room each side, taken back by the negative margin, so a line
+     pulsing to 102% is not clipped by the window's own edge. */
+  margin: 0 -10px;
+  padding: 0 10px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 84%, transparent 100%);
+}
+.track {
+  will-change: transform;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--color-frost);
+  border-radius: var(--radius-md);
+}
+.what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.desc {
+  position: relative;
+  display: grid;
+  font-size: 14px;
+  color: var(--color-slate);
+  transition: color 300ms ease;
+}
+/* The charge's name, then — once found — the finding's name in its place.
+   Both sit in one grid cell so the swap never moves the line. */
+.descBefore,
+.descAfter {
+  grid-area: 1 / 1;
+  transition: opacity 280ms ease;
+}
+.descAfter {
+  opacity: 0;
+}
+.ref {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--color-steel);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.amounts {
+  display: grid;
+  justify-items: end;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.billed,
+.found {
+  grid-area: 1 / 1;
+  transition:
+    opacity 280ms ease,
+    transform 280ms var(--ease-out-soft);
+}
+.billed {
+  color: var(--color-steel);
+}
+.found {
+  color: var(--color-signal);
+  opacity: 0;
+  transform: translateX(6px);
+}
+.pending {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-haze);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--color-signal);
+}
+
+/* Past the scan line. A clean line recedes — checked, nothing to say. An
+   overcharge lights: its dot, its finding's name, and what it overcharged,
+   in place of what it billed. */
+.scanned:not(.flagged) {
+  opacity: 0.55;
+}
+.line {
+  transition:
+    background-color 700ms var(--ease-out-soft),
+    opacity 500ms ease;
+}
+.scanned.flagged {
+  background: color-mix(in srgb, var(--color-haze) 70%, transparent);
+}
+/* THE PULSE — Liam, 2026-09-19: the line pops very lightly as it is found
+   and settles straight back. It replaces the scan bar and the blue dot, which
+   both went: the change of name, the blue amount and this one breath are
+   enough to say "found". 2% is the ceiling — any more reads as a bounce. */
+.scanned.flagged {
+  animation: pulse 520ms var(--ease-out-soft);
+}
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.scanned.flagged .desc {
+  color: var(--color-ink);
+}
+.scanned.flagged .descBefore {
+  opacity: 0;
+}
+.scanned.flagged .descAfter {
+  opacity: 1;
+}
+.scanned.flagged .billed {
+  opacity: 0;
+}
+.scanned.flagged .found {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── the still, for reduced motion ───────────────────────────────────────── */
+.stillRows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stillRows .desc {
+  color: var(--color-ink);
+}
+.stillRows .found {
+  opacity: 1;
+  transform: none;
+}
+
+.foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-frost);
+  font-size: 13px;
+  color: var(--color-slate);
+}
+.total,
+.totalStatic {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-signal);
+}
+
+/* ── the rolling total ────────────────────────────────────────────────────
+   Each digit is a clipped window onto a 0-9 strip; the strip's transform is
+   set per value and transitions, so the digit ROLLS to its new value. */
+.odometer {
+  display: inline-flex;
+  line-height: 1;
+}
+.odoStatic {
+  display: inline-block;
+}
+.odoDigit {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+}
+.odoStrip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 700ms var(--ease-out-soft);
+}
+.odoStrip span {
+  height: 1em;
+}

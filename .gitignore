@@ -1,0 +1,15 @@
+# Dependencies: reinstalled from package-lock.json with `npm install`
+node_modules
+
+# Next.js build output and caches
+.next/
+out/
+*.tsbuildinfo
+
+# macOS
+.DS_Store
+
+# Local env files: never commit secrets
+.env
+.env.local
+.env*.local

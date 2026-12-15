@@ -1,0 +1,362 @@
+/* ═══════ Where the money hides — a tray of five, one figure on stage ═══════
+   See MoneyRows.tsx for why the pin went, why the stage only moves left, and
+   why the collapsed row carries no amount.
+
+   ── COLOUR, TOKEN BY TOKEN ─────────────────────────────────────────────────
+   Taken from monday.com: the STRUCTURE — a recessed tray, outlined pills on
+   it, one solid card for the open row. Not taken: any of its values. Each
+   surface below is an existing token, chosen for the job it already does on
+   this page, so the section adds no colour the page has not already taught:
+
+   TRAY — mist. The page ground is daylight; one step down from it is mist,
+   the token this page already used as a card fill. A tray is RECESSED, so it
+   gets no shadow: depth by recession for the container, depth by lift for the
+   things in it. Like every neutral here it carries the blue cast — "there is
+   no true grey" (globals.css) — which monday's warm grey would have broken.
+
+   PILLS — translucent paper with a steel hairline. On mist, frost (the page's
+   usual hairline) is 1.05:1 and vanishes; steel at 35% is the lightest rule
+   that still draws the pill's edge. Hover fills to solid paper: it previews
+   the open state rather than inventing a hover colour.
+
+   OPEN CARD — paper with the page's 1px lift, the same object as About and
+   the pricing card: "documents sit above the page on this site". The figures
+   get NO card: they are documents themselves — see .slot.
+
+   SIGNAL BLUE — deliberately ABSENT from the chrome. On this page blue is the
+   finding: the flagged charge, the €25.98 in the bubble, the 65% the client
+   keeps. A blue pill or a blue active marker would spend that meaning on a
+   control. It appears only as the focus ring, which is an accessibility
+   convention the page already uses everywhere.
+
+   NOTHING NEW WAS ADDED. The brief allowed it; the case for any addition was
+   weaker than the case for a section built entirely from the page's own
+   vocabulary, three sections after the reader learned it. */
+
+.tray {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  padding: 16px;
+  border-radius: var(--radius-xl);
+  background: var(--color-mist);
+}
+@media (min-width: 900px) {
+  .tray {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    gap: 0;
+    padding: 40px;
+  }
+}
+
+/* ── the list ─────────────────────────────────────────────────────────────── */
+.list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* One row: a pill that hugs its label, or — open — a card that fills the
+   column. --pill-w is the pill's measured natural width (see the component);
+   max-width interpolates between it and 100%, which fit-content cannot. */
+/* ONE CORNER RADIUS FOR BOTH STATES — Liam, 2026-09-19. The open card took
+   the page's nested lg (8px) and sat next to fully round pills, which read as
+   two different objects rather than one object in two states. 25px is exactly
+   half a pill's 50px height, so a closed row is still a true pill and the open
+   card keeps the same corner — it just grows. */
+.item {
+  --item-r: 25px;
+  width: 100%;
+  max-width: calc(var(--pill-w, 100%) + 2px);
+  border: 1px solid color-mix(in srgb, var(--color-steel) 35%, transparent);
+  border-radius: var(--item-r);
+  background: color-mix(in srgb, var(--color-paper) 55%, transparent);
+  transition:
+    max-width 700ms var(--ease-out-soft),
+    background-color 240ms var(--ease-out-soft),
+    border-color 240ms var(--ease-out-soft),
+    box-shadow 700ms var(--ease-out-soft);
+}
+.item:not(.open):hover {
+  background: var(--color-paper);
+  border-color: color-mix(in srgb, var(--color-steel) 60%, transparent);
+}
+.open {
+  max-width: 100%;
+  border-color: transparent;
+  background: var(--color-paper);
+  box-shadow: 0 1px 2px rgba(12, 17, 22, 0.04);
+}
+
+.pill {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.open .pill {
+  cursor: default;
+}
+.pill:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+  border-radius: var(--item-r);
+}
+.item:not(.open) .pill:active .pillInner {
+  transform: scale(0.98);
+}
+
+/* The closed copies the widths are read from — laid out, never seen. */
+.list {
+  position: relative;
+}
+.measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* max-content so its offsetWidth IS the pill's natural width. */
+.pillInner {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 22px 10px 10px;
+  transition:
+    padding 700ms var(--ease-out-soft),
+    gap 700ms var(--ease-out-soft),
+    transform 120ms ease;
+}
+.open .pillInner {
+  gap: 0;
+  padding: 22px 24px 0;
+}
+
+.addRing {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid color-mix(in srgb, var(--color-slate) 55%, transparent);
+  border-radius: var(--radius-full);
+  color: var(--color-slate);
+  transition:
+    width 700ms var(--ease-out-soft),
+    opacity 240ms var(--ease-out-soft),
+    border-color 240ms ease,
+    color 240ms ease;
+}
+.addRing svg {
+  width: 16px;
+  height: 16px;
+}
+.item:not(.open):hover .addRing {
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+}
+/* An open card has nothing left to open: the mark folds away, and its width
+   goes with it so the title slides to the card's edge rather than jumping. */
+.open .addRing {
+  width: 0;
+  border-width: 0;
+  opacity: 0;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--color-ink);
+  transition: font-size 700ms var(--ease-out-soft);
+}
+@media (min-width: 900px) {
+  .title {
+    font-size: 18px;
+  }
+  .open .title {
+    font-size: 21px;
+  }
+}
+
+/* The title's characters, for the wavefront that runs when a row opens. */
+.word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.char {
+  display: inline-block;
+}
+
+/* Content-height disclosure: grid rows 0fr -> 1fr, on the pill's own 700ms.
+   visibility follows the collapse so a closed body leaves the accessibility
+   tree. */
+.panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 700ms var(--ease-out-soft),
+    visibility 0s linear 700ms;
+}
+.open .panel {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows 700ms var(--ease-out-soft),
+    visibility 0s linear 0s;
+}
+.panelInner {
+  min-height: 0;
+  overflow: hidden;
+}
+.body {
+  margin: 8px 24px 22px;
+  max-width: 40ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-slate);
+  opacity: 0;
+  transition: opacity 400ms var(--ease-out-soft);
+}
+.open .body {
+  opacity: 1;
+  transition-delay: 180ms;
+}
+
+/* ── the stage ────────────────────────────────────────────────────────────
+   Clipped, with its left edge dissolving into the tray: the waiting figure is
+   cut by a fade, not by a line, the way the reference's neighbours are.
+
+   The clip and the mask sit on THIS element, above every TiltStage. That is
+   what keeps the figures' 3D: a grouping property flattens the preserve-3d
+   subtree of the element it is set on, and TiltStage starts its own 3D
+   context below here — the trap globals.css records is a mask on the sheet
+   itself, not on an ancestor of its stage. */
+.stage {
+  position: relative;
+  height: 460px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%);
+  mask-image: linear-gradient(to right, transparent 0, #000 22%);
+}
+
+/* ⚠️ NO CARD BEHIND THE FIGURE — Liam, 2026-09-19. Each figure sat on a white
+   card, which read as "a mistaken fill left behind": the invoice sheets are
+   documents with their own paper and lift, so the card was a frame around a
+   frame. The figures now stand on the tray itself, as the sheets stood on the
+   page in the original bento. The slot is still a positioned box — it carries
+   the move, and its overflow is the boundary SpecimenInvoice measures its
+   bubbles against — but it draws nothing.
+
+   The active figure sits right-aligned with a quarter of the stage free on its
+   left — that is where the previous one waits. */
+.slot {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  right: 0;
+  width: 76%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+  transition:
+    transform 700ms var(--ease-out-soft),
+    opacity 700ms var(--ease-out-soft);
+}
+/* Waiting off-stage right. No transition INTO this state: an instance is only
+   ever created here, never moved here. */
+.enter {
+  transform: translateX(calc(100% + 64px));
+  opacity: 0;
+  transition: none;
+}
+.active {
+  transform: none;
+  opacity: 1;
+}
+/* Smaller and fainter, mostly behind the fade — present enough to read as
+   "there is a sequence", faint enough never to be read as the subject. */
+.prev {
+  transform: translateX(calc(-100% + 40px)) scale(0.84);
+  opacity: 0.45;
+}
+.exit {
+  transform: translateX(calc(-200% + 40px)) scale(0.76);
+  opacity: 0;
+}
+
+/* The figures keep their own 3D — nothing between here and TiltStage may take
+   a transform or a filter. overflow is set on .slot above, which is outside
+   the 3D context. */
+.figure {
+  --fig-scale: 0.92;
+  /* The invoice sheets' scale, kept separately so the small findings can
+     size their "SAMPLE DATA" to match it on screen (SmallFinding .sample). */
+  --ref-scale: 0.92;
+  --flow-crop: 0px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  width: 100%;
+  /* The invoice sheets' bubbles hang below the sheet's box, so its visual
+     centre sits low; padding the foot lifts it back to centre. */
+  padding-bottom: 40px;
+}
+/* The three small findings were drawn for a third of a bento row and read thin
+   on a full stage. The scale is applied inside SmallFinding, on the element
+   that already carries preserve-3d — never on a wrapper here. */
+/* 1.45 on the stage: the card is 428px tall against the old 380 panel, and at
+   1.2 the records sat small in the middle of it. */
+.figureSmall {
+  --fig-scale: 1.45;
+  padding-bottom: 0;
+}
+
+/* Narrow screens: the figure rides in the open card, under its sentence. */
+.inlineFigure {
+  --fig-scale: 0.86;
+  --ref-scale: 0.86;
+  --flow-crop: 0px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 4px 16px 28px;
+  overflow: hidden;
+}
+.inlineFigure.figureSmall {
+  --fig-scale: 1.1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .pillInner,
+  .addRing,
+  .title,
+  .panel,
+  .open .panel,
+  .body,
+  .slot {
+    transition: none !important;
+  }
+}

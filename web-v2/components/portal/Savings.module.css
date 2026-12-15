@@ -1,0 +1,68 @@
+/* Savings — measurements from Emil's templates/portal/savings.html. */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.headline {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.heroVal {
+  margin: 10px 0 8px !important;
+  font-size: 44px;
+  line-height: 50px;
+  letter-spacing: -0.03em;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* Recovery by issue type */
+.catRow {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin: 0 -12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--color-frost);
+  border-radius: 8px;
+  font-size: 14px;
+  transition: background-color 140ms ease;
+}
+.catRow:last-child {
+  border-bottom: none;
+}
+.catRow:hover {
+  background: var(--color-daylight);
+}
+.track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-mist);
+}
+.fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-signal);
+}
+.meta {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 150px;
+}
+.amt {
+  font-weight: 500;
+}
+.pct {
+  min-width: 48px;
+  text-align: right;
+  color: var(--color-slate);
+}
